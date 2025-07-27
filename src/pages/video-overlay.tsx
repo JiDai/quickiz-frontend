@@ -84,7 +84,7 @@ const App = () => {
 
 	const {
 		quizState: { name, data },
-	} = useQuizUpdate(`quizin.${import.meta.env.CHANNEL}`);
+	} = useQuizUpdate(`quickiz.${import.meta.env.CHANNEL}`);
 
 	console.log(`type: `, name);
 

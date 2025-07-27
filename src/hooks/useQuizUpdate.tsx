@@ -2,17 +2,27 @@ import { useEffect, useState } from 'react';
 
 import supabase from '../supabase';
 
+enum SupabaseEventName {
+	QUESTION_STARTED = 'QUESTION_STARTED',
+}
+
 type SupabaseEvent = {
-	type: string;
+	type: SupabaseEventName;
 	event: string;
 	payload: {
 		stateName: string;
 		[key: string]: unknown;
 	};
 };
+enum StateEventName {
+	IDLE = 'IDLE',
+	QUESTION = 'QUESTION',
+	ANSWER_REVEAL = 'ANSWER_REVEAL',
+	LEADERBOARD = 'LEADERBOARD',
+}
 
 type StateEvent = {
-	name: 'idle' | 'question' | 'answer-reveal' | 'leaderboard';
+	name: StateEventName;
 	event?: string;
 	data?: Record<string, unknown>;
 	timestamp: string; // ISO Date
