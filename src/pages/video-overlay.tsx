@@ -2,11 +2,12 @@ import render from '~app/render';
 
 import { Box, FormControl, FormControlLabel, FormLabel, Radio, RadioGroup } from '@mui/material';
 
-import { useFollowingStatus } from '~/hooks/twitch';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 import supabase from '../supabase';
 import { useTwitch } from '~context/twitch';
+import { t } from '~/lang';
+import { useQuizUpdate } from '~/hooks/useQuizUpdate';
 
 async function sendAnswer(questionId, answer) {
 	await supabase.from('viewer_answer').insert({
@@ -15,32 +16,12 @@ async function sendAnswer(questionId, answer) {
 	});
 }
 
-const App = () => {
-	const { followingStatus } = useFollowingStatus();
-	const [question, setCurrentQuestion] = useState(null);
-	const [quizz, setQuizz] = useState(null);
-	const ut = useTwitch();
-	console.log('ut: ', ut);
-
+function Question({ question }) {
 	useEffect(() => {
-		async function loadQuizz() {
-			const { data: quizz } = await supabase.from('quizz').select();
-			setQuizz(quizz[0]);
-
-			const { data: question } = await supabase
-				.from('question')
-				.select()
-				.eq('id', quizz[0].current_question_id);
-
-			console.log('question: ', question);
-			if (question) {
-				setCurrentQuestion(question[0]);
-			}
-		}
-		loadQuizz();
+		// launchTimer()
+		// if end hide timer
 	}, []);
 
-	if (!question) return 'En attente de la question';
 	return (
 		<Box alignItems={'flex-end'} height="100vh" display={'flex'} justifyContent={'center'}>
 			<FormControl>
@@ -51,8 +32,8 @@ const App = () => {
 					defaultValue="female"
 					name="radio-buttons-group"
 					onChange={(e) => {
-						setCurrentQuestion(null);
 						sendAnswer(question.id, e.target.value);
+						// setHightlightAnswer
 					}}
 				>
 					{question.answer1 && (
@@ -87,6 +68,39 @@ const App = () => {
 			</FormControl>
 		</Box>
 	);
+}
+
+function LeaderBoard() {
+	return 'LeaderBoard';
+}
+
+function AnswerReveal(props: { question: unknown }) {
+	return 'AnswerReveal';
+}
+
+const App = () => {
+	const ut = useTwitch();
+	console.log(`ut: `, ut);
+
+	const {
+		quizState: { name, data },
+	} = useQuizUpdate(`quizin.${import.meta.env.CHANNEL}`);
+
+	console.log(`type: `, name);
+
+	if (name === 'question') {
+		return <Question question={data} />;
+	}
+
+	if (name === 'answer-reveal') {
+		return <AnswerReveal question={data} />;
+	}
+
+	if (name === 'leaderboard') {
+		return <LeaderBoard />;
+	}
+
+	return t('Waiting for the next question');
 };
 
 render(<App />);

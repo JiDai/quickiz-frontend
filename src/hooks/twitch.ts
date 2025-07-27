@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 
 import { useTwitch } from '~context/twitch';
 
@@ -14,10 +14,9 @@ enum FollowingStatus {
 
 const useFollowingStatus = () => {
 	const { authorized } = useTwitch();
-	console.log('useFollowingStatus');
 	const [followingStatus, setFollowingStatus] = React.useState(FollowingStatus.Unknown);
 
-	React.useEffect(() => {
+	useEffect(() => {
 		Twitch.ext.actions.requestIdShare();
 
 		Twitch.ext.actions.onFollow((didFollow: boolean) => {
@@ -29,7 +28,7 @@ const useFollowingStatus = () => {
 		});
 	}, []);
 
-	React.useEffect(() => {
+	useEffect(() => {
 		console.log('authorized: ', authorized);
 		if (!authorized) {
 			console.log('authorized: ', authorized);

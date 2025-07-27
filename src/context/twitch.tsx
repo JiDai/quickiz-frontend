@@ -33,7 +33,6 @@ const TwitchProvider = (props: React.PropsWithChildren) => {
 
 	React.useEffect(() => {
 		Twitch.ext.onAuthorized((_authorized) => {
-			console.log('_authorized: ', _authorized);
 			setAuthorization(_authorized.helixToken, _authorized.clientId);
 			setAuthorized(_authorized);
 		});
@@ -52,13 +51,13 @@ const TwitchProvider = (props: React.PropsWithChildren) => {
 		configuration,
 	};
 
-	// if (!authorized) {
-	//   return (
-	//     <Box alignItems={"center"} display={"flex"} height={"100%"} justifyContent={"center"}>
-	//       <CircularProgress/>
-	//     </Box>
-	//   );
-	// }
+	if (!authorized) {
+		return (
+			<Box alignItems={'center'} display={'flex'} height={'100%'} justifyContent={'center'}>
+				<CircularProgress />
+			</Box>
+		);
+	}
 
 	return <twitchContext.Provider value={context}>{props.children}</twitchContext.Provider>;
 };
