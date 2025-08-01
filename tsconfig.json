@@ -12,7 +12,7 @@
 			"~api/*": ["./api/*"],
 			"~app/*": ["./app/*"],
 			"~context/*": ["./context/*"],
-			"~pages/*": ["./pages/*"]
+			"~pages/*": ["./pages/*"],
 		},
 		"allowSyntheticDefaultImports": true,
 		"esModuleInterop": true

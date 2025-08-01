@@ -2,14 +2,24 @@ import render from '~app/render';
 import { urlJoin } from 'url-join-ts';
 import { RealtimeChannel } from '@supabase/realtime-js';
 
-import { Box, Button } from '@mui/material';
-
 import { useFollowingStatus } from '~/hooks/twitch';
 import { useQuizUpdate } from '~/hooks/useQuizUpdate';
-import { useRef } from 'react';
+import { ReactNode, useRef } from 'react';
 
 import supabase from '../supabase';
 import { useTwitch } from '~context/twitch';
+import { Button } from '~/components/ui/button';
+import '~/styles/globals.css';
+import {
+	Table,
+	TableBody,
+	TableCaption,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from '~/components/ui/table';
+import AppLayout from '~/components/AppLayout';
 
 const App = () => {
 	const { followingStatus } = useFollowingStatus();
@@ -22,8 +32,31 @@ const App = () => {
 	);
 
 	return (
-		<Box alignItems={'center'} display={'flex'} height={'100%'} justifyContent={'center'}>
-			Config {followingStatus}
+		<AppLayout>
+			<h1 className="scroll-m-20 text-2xl font-extrabold tracking-tight text-balance">
+				Hello {followingStatus}
+			</h1>
+
+			<Table>
+				<TableCaption>A list of your recent invoices.</TableCaption>
+				<TableHeader>
+					<TableRow>
+						<TableHead className="w-[100px]">Invoice</TableHead>
+						<TableHead>Status</TableHead>
+						<TableHead>Method</TableHead>
+						<TableHead className="text-right">Amount</TableHead>
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					<TableRow>
+						<TableCell className="font-medium">INV001</TableCell>
+						<TableCell>Paid</TableCell>
+						<TableCell>Credit Card</TableCell>
+						<TableCell className="text-right">$250.00</TableCell>
+					</TableRow>
+				</TableBody>
+			</Table>
+
 			<Button
 				onClick={() => {
 					fetch(urlJoin('http://localhost:3000/api/quiz'), {
@@ -37,7 +70,7 @@ const App = () => {
 			>
 				Add quizz
 			</Button>
-		</Box>
+		</AppLayout>
 	);
 };
 
