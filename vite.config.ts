@@ -18,7 +18,6 @@ export default defineConfig({
 	plugins: [
 		mkcert(),
 		tailwindcss(),
-		react(),
 		tsconfigPaths({
 			root: cwd,
 		}),

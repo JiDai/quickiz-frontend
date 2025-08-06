@@ -14,7 +14,7 @@ type SupabaseEvent = {
 		[key: string]: unknown;
 	};
 };
-enum StateEventName {
+export enum StateEventName {
 	IDLE = 'IDLE',
 	QUESTION = 'QUESTION',
 	ANSWER_REVEAL = 'ANSWER_REVEAL',

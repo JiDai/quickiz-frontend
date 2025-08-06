@@ -4,6 +4,7 @@
 		"target": "esnext",
 		"module": "esnext",
 		"moduleResolution": "node",
+		"resolveJsonModule": true,
 		"lib": ["dom", "dom.iterable", "esnext"],
 		"baseUrl": "src",
 		"rootDir": "src",
@@ -12,7 +13,7 @@
 			"~api/*": ["./api/*"],
 			"~app/*": ["./app/*"],
 			"~context/*": ["./context/*"],
-			"~pages/*": ["./pages/*"],
+			"~pages/*": ["./pages/*"]
 		},
 		"allowSyntheticDefaultImports": true,
 		"esModuleInterop": true

@@ -1,15 +1,11 @@
-import render from '~app/render';
-import { urlJoin } from 'url-join-ts';
+import { useRef } from 'react';
 import { RealtimeChannel } from '@supabase/realtime-js';
+import { urlJoin } from 'url-join-ts';
 
 import { useFollowingStatus } from '~/hooks/twitch';
 import { useQuizUpdate } from '~/hooks/useQuizUpdate';
-import { ReactNode, useRef } from 'react';
-
-import supabase from '../supabase';
-import { useTwitch } from '~context/twitch';
-import { Button } from '~/components/ui/button';
-import '~/styles/globals.css';
+import { useTwitch } from '~/context/twitch';
+import AppLayout from '~/components/AppLayout';
 import {
 	Table,
 	TableBody,
@@ -19,13 +15,15 @@ import {
 	TableHeader,
 	TableRow,
 } from '~/components/ui/table';
-import AppLayout from '~/components/AppLayout';
+import { Button } from '~/components/ui/button';
+import supabase from '../../supabase';
+import { useNavigate } from 'react-router';
 
-const App = () => {
+export const Home = () => {
 	const { followingStatus } = useFollowingStatus();
 	const { setQuizState } = useQuizUpdate(`quickiz.${import.meta.env.CHANNEL}`);
 	const ut = useTwitch();
-	console.log(`ut: `, ut);
+	const navigate = useNavigate();
 
 	const channelRef = useRef<RealtimeChannel>(
 		supabase.channel(`quickiz.${import.meta.env.CHANNEL}`),
@@ -59,13 +57,7 @@ const App = () => {
 
 			<Button
 				onClick={() => {
-					fetch(urlJoin('http://localhost:3000/api/quiz'), {
-						method: 'POST',
-						body: JSON.stringify({
-							title: 'Tarba question',
-							channel: import.meta.env.CHANNEL,
-						}),
-					}).then((response) => response.json());
+					navigate('/new-quiz');
 				}}
 			>
 				Add quizz
@@ -73,5 +65,3 @@ const App = () => {
 		</AppLayout>
 	);
 };
-
-render(<App />);
