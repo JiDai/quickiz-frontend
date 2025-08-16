@@ -1,17 +1,10 @@
-import render from '~app/render';
-
-import { Box } from '@mui/material';
-
 import { useFollowingStatus } from '~/hooks/twitch';
+import render from '~app/render';
 
 const App = () => {
 	const { followingStatus } = useFollowingStatus();
 
-	return (
-		<Box alignItems={'center'} display={'flex'} height={'100%'} justifyContent={'center'}>
-			Panel {followingStatus}
-		</Box>
-	);
+	return <div>Panel {followingStatus}</div>;
 };
 
 render(<App />);

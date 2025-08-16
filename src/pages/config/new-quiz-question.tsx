@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router';
 
 import { IconPlus } from '@tabler/icons-react';
 import { useForm, useStore } from '@tanstack/react-form';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { pullAt } from 'lodash';
 import { CrossIcon, TerminalIcon, XIcon } from 'lucide-react';
 import { z } from 'zod';
@@ -33,6 +33,15 @@ export function NewQuizQuestion() {
 		quizId: z.string(),
 	});
 
+	const {
+		data: quiz,
+		error: quizError,
+		isFetching: quizIsFetching,
+	} = useQuery({
+		queryKey: [`/api/quiz/`, quizId],
+		queryFn: () => backend.get(`/api/quiz/${quizId}`).then((res) => res.data),
+	});
+	console.log(`quiz: `, quiz);
 	const { mutate: createQuestion, isPending } = useMutation<
 		unknown,
 		Error,
@@ -63,6 +72,7 @@ export function NewQuizQuestion() {
 		},
 	});
 	const answers = useStore(form.store, (state) => state.values.answers);
+
 	return (
 		<AppLayout>
 			{confirmAlert && (
@@ -77,161 +87,178 @@ export function NewQuizQuestion() {
 				</Alert>
 			)}
 
-			<h1 className="text-2xl font-bold mb-6">
-				{t('Create new question')}
-				<p className="text-base">
-					{t('on quiz')} {quizId}
-				</p>
-			</h1>
+			{quizError && (
+				<Alert variant="destructive">
+					<AlertTitle>{t('Unable to retrieve quiz')}</AlertTitle>
+				</Alert>
+			)}
 
-			<form
-				onSubmit={(e) => {
-					e.preventDefault();
-					e.stopPropagation();
-					form.handleSubmit();
-				}}
-			>
-				<div className="space-y-4">
-					<form.Field
-						name="title"
-						children={(field) => {
-							return (
+			{!quizIsFetching && quiz && (
+				<form
+					onSubmit={(e) => {
+						e.preventDefault();
+						e.stopPropagation();
+						form.handleSubmit();
+					}}
+				>
+					<h1 className="text-2xl font-bold mb-6">
+						{t('Create new question')}
+						<p className="text-base">
+							<span className="font-normal">
+								{t('on quiz')} <span className="underline">{quiz.title}</span>
+							</span>
+						</p>
+					</h1>
+
+					<div className="space-y-4">
+						<form.Field
+							name="title"
+							children={(field) => {
+								return (
+									<>
+										<Label
+											className="flex flex-col gap-2 items-start"
+											htmlFor={field.name}
+										>
+											{t('Question title')}
+
+											<Input
+												id={field.name}
+												name={field.name}
+												value={field.state.value}
+												onBlur={field.handleBlur}
+												onChange={(e) => field.handleChange(e.target.value)}
+											/>
+
+											{!field.state.meta.isValid && (
+												<Alert variant="destructive">
+													<AlertTitle>
+														{field.state.meta.errors.map((e) => e.message).join(', ')}
+													</AlertTitle>
+												</Alert>
+											)}
+										</Label>
+									</>
+								);
+							}}
+						/>
+
+						<form.Field name="answers" mode="array">
+							{(field) => {
+								return (
+									<div>
+										<div className="mb-4">
+											<h2 className="text-lg mb-2">
+												{t('Choose answers to this question')}
+											</h2>
+
+											{field.state.value.map((_, i) => {
+												return (
+													<form.Field key={i} name={`answers[${i}].title`}>
+														{(subField) => {
+															return (
+																<div className="flex items-end mb-3 gap-2">
+																	<Label className="grow flex flex-col gap-2 items-start">
+																		<div>
+																			{t('Answer no {{i}}', { i: i + 1 })}
+																		</div>
+																		<Input
+																			value={subField.state.value}
+																			onChange={(e) =>
+																				subField.handleChange(e.target.value)
+																			}
+																		/>
+																	</Label>
+
+																	<div>
+																		<Button
+																			variant="destructive"
+																			disabled={field.state.value.length < 3}
+																			className={
+																				field.state.value.length < 3 &&
+																				'cursor-not-allowed'
+																			}
+																			onClick={() => {
+																				pullAt(field.state.value, [i]);
+																			}}
+																		>
+																			<XIcon />
+																			{t('Remove answer')}
+																		</Button>
+																	</div>
+																</div>
+															);
+														}}
+													</form.Field>
+												);
+											})}
+										</div>
+
+										<div className="flex justify-end">
+											<Button
+												onClick={() => field.pushValue({ title: '' })}
+												type="button"
+												variant="outline"
+												disabled={field.state.value.length > 3}
+											>
+												<IconPlus /> {t('Add new answer')}
+											</Button>
+										</div>
+									</div>
+								);
+							}}
+						</form.Field>
+
+						<form.Field
+							name="correctAnswer"
+							children={(field) => (
 								<>
 									<Label className="flex flex-col gap-2 items-start" htmlFor={field.name}>
-										{t('Question title')}
+										{t('Correct answer')}
 
-										<Input
-											id={field.name}
-											name={field.name}
-											value={field.state.value}
-											onBlur={field.handleBlur}
-											onChange={(e) => field.handleChange(e.target.value)}
-										/>
-
-										{!field.state.meta.isValid && (
-											<Alert variant="destructive">
-												<AlertTitle>
-													{field.state.meta.errors.map((e) => e.message).join(', ')}
-												</AlertTitle>
-											</Alert>
-										)}
+										<RadioGroup defaultValue="0">
+											{answers.map((answer, index) => {
+												return (
+													<div className="flex items-center gap-3">
+														<RadioGroupItem
+															value={String(index)}
+															id={`answer-${index}`}
+														/>
+														<Label htmlFor={`answer-${index}`}>
+															{t('Answer no {{i}}:', { i: index + 1 })}{' '}
+															{answer.title ? (
+																<span className="font-bold">{answer.title}</span>
+															) : (
+																<span className="italic">
+																	{t('Not specified')}{' '}
+																</span>
+															)}
+														</Label>
+													</div>
+												);
+											})}
+										</RadioGroup>
 									</Label>
 								</>
-							);
-						}}
-					/>
+							)}
+						/>
 
-					<form.Field name="answers" mode="array">
-						{(field) => {
-							return (
-								<div>
-									<div className="mb-4">
-										<h2 className="text-lg mb-2">
-											{t('Choose answers to this question')}
-										</h2>
-
-										{field.state.value.map((_, i) => {
-											return (
-												<form.Field key={i} name={`answers[${i}].title`}>
-													{(subField) => {
-														return (
-															<div className="flex items-end mb-3 gap-2">
-																<Label className="grow flex flex-col gap-2 items-start">
-																	<div>{t('Answer no {{i}}', { i: i + 1 })}</div>
-																	<Input
-																		value={subField.state.value}
-																		onChange={(e) =>
-																			subField.handleChange(e.target.value)
-																		}
-																	/>
-																</Label>
-
-																<div>
-																	<Button
-																		variant="destructive"
-																		disabled={field.state.value.length < 3}
-																		className={
-																			field.state.value.length < 3 &&
-																			'cursor-not-allowed'
-																		}
-																		onClick={() => {
-																			pullAt(field.state.value, [i]);
-																		}}
-																	>
-																		<XIcon />
-																		{t('Remove answer')}
-																	</Button>
-																</div>
-															</div>
-														);
-													}}
-												</form.Field>
-											);
-										})}
-									</div>
-
-									<div className="flex justify-end">
-										<Button
-											onClick={() => field.pushValue({ title: '' })}
-											type="button"
-											variant="outline"
-											disabled={field.state.value.length > 3}
-										>
-											<IconPlus /> {t('Add new answer')}
-										</Button>
-									</div>
+						<form.Subscribe
+							selector={(state) => {
+								console.log(`state: `, state);
+								return [state.canSubmit, state.isSubmitting];
+							}}
+							children={([canSubmit, isSubmitting]) => (
+								<div className="flex justify-end mt-8">
+									<Button type="submit" disabled={!canSubmit || isPending}>
+										{isSubmitting || isPending ? t('Saving...') : t('Save question')}
+									</Button>
 								</div>
-							);
-						}}
-					</form.Field>
-
-					<form.Field
-						name="correctAnswer"
-						children={(field) => (
-							<>
-								<Label className="flex flex-col gap-2 items-start" htmlFor={field.name}>
-									{t('Correct answer')}
-
-									<RadioGroup defaultValue="0">
-										{answers.map((answer, index) => {
-											return (
-												<div className="flex items-center gap-3">
-													<RadioGroupItem
-														value={String(index)}
-														id={`answer-${index}`}
-													/>
-													<Label htmlFor={`answer-${index}`}>
-														{t('Answer no {{i}}:', { i: index + 1 })}{' '}
-														{answer.title ? (
-															<span className="font-bold">{answer.title}</span>
-														) : (
-															<span className="italic">{t('Not specified')} </span>
-														)}
-													</Label>
-												</div>
-											);
-										})}
-									</RadioGroup>
-								</Label>
-							</>
-						)}
-					/>
-
-					<form.Subscribe
-						selector={(state) => {
-							console.log(`state: `, state);
-							return [state.canSubmit, state.isSubmitting];
-						}}
-						children={([canSubmit, isSubmitting]) => (
-							<div className="flex justify-end mt-8">
-								<Button type="submit" disabled={!canSubmit || isPending}>
-									{isSubmitting || isPending ? t('Saving...') : t('Save question')}
-								</Button>
-							</div>
-						)}
-					/>
-				</div>
-			</form>
+							)}
+						/>
+					</div>
+				</form>
+			)}
 		</AppLayout>
 	);
 }

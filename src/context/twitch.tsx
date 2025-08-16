@@ -1,7 +1,5 @@
 import React from 'react';
 
-import { Box, CircularProgress } from '@mui/material';
-
 import { setAuthorization } from '~api/twitch';
 
 interface Configuration {
@@ -52,11 +50,7 @@ const TwitchProvider = (props: React.PropsWithChildren) => {
 	};
 
 	if (!authorized) {
-		return (
-			<Box alignItems={'center'} display={'flex'} height={'100%'} justifyContent={'center'}>
-				<CircularProgress />
-			</Box>
-		);
+		return <div>Loading</div>;
 	}
 
 	return <twitchContext.Provider value={context}>{props.children}</twitchContext.Provider>;
