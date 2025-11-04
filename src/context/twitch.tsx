@@ -1,4 +1,4 @@
-import React from 'react';
+import { PropsWithChildren, createContext, useContext, useEffect, useState } from 'react';
 
 import { setAuthorization } from '~api/twitch';
 
@@ -22,14 +22,14 @@ interface TwitchContext {
 	configuration: Configuration | null;
 }
 
-const twitchContext = React.createContext<TwitchContext>(null as any);
+const twitchContext = createContext<TwitchContext>(null as any);
 
-const TwitchProvider = (props: React.PropsWithChildren) => {
-	const [authorized, setAuthorized] = React.useState<Twitch.ext.Authorized | null>(null);
+const TwitchProvider = (props: PropsWithChildren) => {
+	const [authorized, setAuthorized] = useState<Twitch.ext.Authorized | null>(null);
 
-	const [configuration, setConfiguration] = React.useState<Configuration | null>(null);
+	const [configuration, setConfiguration] = useState<Configuration | null>(null);
 
-	React.useEffect(() => {
+	useEffect(() => {
 		Twitch.ext.onAuthorized((_authorized) => {
 			setAuthorization(_authorized.helixToken, _authorized.clientId);
 			setAuthorized(_authorized);
@@ -57,7 +57,7 @@ const TwitchProvider = (props: React.PropsWithChildren) => {
 };
 
 const useTwitch = () => {
-	const context = React.useContext(twitchContext);
+	const context = useContext(twitchContext);
 
 	if (!context) {
 		throw new Error('useTwitch must be used within a TwitchProvider');

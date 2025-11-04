@@ -14,12 +14,14 @@
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
+  --muted: oklch(0.767 0 89.876);
   --muted-foreground: oklch(0.556 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --info: oklch(0.644 0.102 237.803);
   --info-foreground: oklch(0.644 0.102 237.803);
+  --success: oklch(0.685 0.185 149.761);
+  --success-foreground: oklch(0.685 0.185 149.761);
   --warning: oklch(0.766 0.157 82.947);
   --warning-foreground: oklch(0.682 0.141 79.715);
   --destructive: oklch(0.577 0.245 27.325);

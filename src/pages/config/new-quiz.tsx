@@ -1,42 +1,44 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 
 import { useForm } from '@tanstack/react-form';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { InfoIcon, TerminalIcon } from 'lucide-react';
-import { z } from 'zod';
+import { useMutation } from '@tanstack/react-query';
+import { SendIcon } from 'lucide-react';
+import { toast } from 'sonner';
+import {
+	CreateQuizRequestSchema,
+	QuizSchema,
+	createQuizRequestSchema,
+} from '~pages/config/schemas/quiz-schema';
+
 import AppLayout from '~/components/AppLayout';
-import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert';
+import { H1 } from '~/components/typography/H1';
 import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
+import { Spinner } from '~/components/ui/spinner';
 import { Textarea } from '~/components/ui/textarea';
 import backend from '~/lib/backend';
-
-const quizSchema = z.object({
-	title: z.string().min(1),
-	description: z.string(),
-});
-type QuizSchema = z.infer<typeof quizSchema>;
 
 export function NewQuiz() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const [confirmAlert, setConfirmAlert] = useState(null);
-	const [createdId, setCreatedId] = useState(null);
 
-	const { mutate: createQuiz, isPending } = useMutation<unknown, Error, QuizSchema>({
+	const { mutate: createQuiz, isPending: createIsPending } = useMutation<
+		unknown,
+		Error,
+		CreateQuizRequestSchema
+	>({
 		mutationFn: async (data) => {
 			const { data: res } = await backend.post('/api/quiz', data);
 			return res;
 		},
-		onSuccess: (data) => {
-			setConfirmAlert(true);
-			setCreatedId(data.id);
-			console.log(`data: `, data);
+		onSuccess: (data: QuizSchema) => {
+			toast.success('Quiz has been created !');
+			navigate(`/quiz/${data.id}`);
 		},
 		onError: (error) => {
 			console.log(error);
+			toast.error('Unable to create quiz.');
 		},
 	});
 
@@ -46,33 +48,17 @@ export function NewQuiz() {
 			description: '',
 		},
 		validators: {
-			onChange: quizSchema,
+			onMount: createQuizRequestSchema,
 		},
 		onSubmit: async ({ value }) => {
-			// Do something with form data
 			createQuiz(value);
 		},
 	});
 
 	return (
 		<AppLayout>
-			{confirmAlert && (
-				<Alert variant="info" className="mb-8">
-					<InfoIcon />
-					<AlertTitle>
-						{t('Quiz has been created !')}
-						<Link
-							to={`/new-quiz-question?quizId=${createdId}`}
-							className="underline ml-4"
-							onClick={() => setConfirmAlert(false)}
-						>
-							{t('Ready to create questions ?')}
-						</Link>
-					</AlertTitle>
-				</Alert>
-			)}
+			<H1>{t('Create New Quiz')}</H1>
 
-			<h1 className="text-2xl font-bold mb-6">{t('Create New Quiz')}</h1>
 			<form
 				onSubmit={(e) => {
 					e.preventDefault();
@@ -98,6 +84,7 @@ export function NewQuiz() {
 						)}
 					/>
 				</div>
+
 				<div>
 					<form.Field
 						name="description"
@@ -118,13 +105,11 @@ export function NewQuiz() {
 				</div>
 
 				<form.Subscribe
-					selector={(state) => [state.canSubmit, state.isSubmitting]}
+					selector={(state) => [state.canSubmit, state.isSubmitting, state.isFormValid]}
 					children={([canSubmit, isSubmitting]) => (
-						<>
-							<Button type="submit" disabled={!canSubmit || isPending}>
-								{isSubmitting || isPending ? t('Submitting...') : t('Submit')}
-							</Button>
-						</>
+						<Button type="submit" disabled={!canSubmit || createIsPending}>
+							{isSubmitting || createIsPending ? <Spinner /> : <SendIcon />} {t('Submit')}
+						</Button>
 					)}
 				/>
 			</form>

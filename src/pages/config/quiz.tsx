@@ -1,0 +1,237 @@
+import { useTranslation } from 'react-i18next';
+import { useNavigate, useParams } from 'react-router';
+
+import { useForm } from '@tanstack/react-form';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CheckCircleIcon, PencilIcon, Plus, SendIcon, TrashIcon } from 'lucide-react';
+import { toast } from 'sonner';
+import { DeleteSchema } from '~pages/config/schemas/common-schema';
+
+import AppLayout from '~/components/AppLayout';
+import { H1 } from '~/components/typography/H1';
+import { H2 } from '~/components/typography/H2';
+import { Button } from '~/components/ui/button';
+import { Input } from '~/components/ui/input';
+import { Spinner } from '~/components/ui/spinner';
+import { Textarea } from '~/components/ui/textarea';
+import backend from '~/lib/backend';
+import {
+	QuizSchema,
+	UpdateQuizRequestSchema,
+	updateQuizRequestSchema,
+} from '~/pages/config/schemas/quiz-schema';
+
+export function Quiz() {
+	const { t } = useTranslation();
+	const { quizId } = useParams();
+	const queryClient = useQueryClient();
+	const navigate = useNavigate();
+
+	const {
+		data: quiz,
+		error,
+		isFetching,
+	} = useQuery<QuizSchema>({
+		queryKey: [`/api/quiz/`, quizId],
+		queryFn: () => backend.get(`/api/quiz/${quizId}`).then((res) => res.data),
+	});
+
+	const { mutate: updateQuiz, isPending: isUpdatePending } = useMutation<
+		unknown,
+		Error,
+		UpdateQuizRequestSchema
+	>({
+		mutationFn: async (data) => {
+			return await backend.patch(`/api/quiz/${quizId}`, data).then((res) => res.data);
+		},
+		onSuccess: async () => {
+			toast.success('Quiz has been updated !');
+			await queryClient.invalidateQueries({ queryKey: [`/api/quiz/`, quizId] });
+		},
+		onError: (error) => {
+			toast.error('Unable to update quiz !');
+			console.log(error);
+		},
+	});
+
+	const { mutate: deleteQuestion } = useMutation<unknown, Error, DeleteSchema>({
+		mutationFn: async (data) => {
+			return await backend
+				.delete(`/api/quiz/${quizId}/question/${data.id}`)
+				.then((res) => res.data);
+		},
+		onSuccess: async () => {
+			toast.success('Question has been deleted !');
+			await queryClient.invalidateQueries({ queryKey: [`/api/quiz/${quizId}/`] });
+		},
+		onError: (error) => {
+			toast.error('Unable to update quiz !');
+			console.log(error);
+		},
+	});
+
+	const form = useForm({
+		defaultValues: {
+			title: quiz?.title ?? '',
+			description: quiz?.description ?? '',
+		},
+		validators: {
+			onMount: updateQuizRequestSchema,
+		},
+		onSubmit: async ({ value }) => {
+			// Do something with form data
+			updateQuiz(value);
+		},
+	});
+
+	return (
+		<AppLayout fetching={isFetching} error={error?.message}>
+			{quiz && (
+				<>
+					<H1 className="flex justify-between">
+						{quiz.title}
+
+						<Button
+							onClick={() => {
+								navigate(`/quiz/${quizId}/new-question`);
+							}}
+						>
+							<Plus /> {t('Add questions')}
+						</Button>
+					</H1>
+
+					<form
+						onSubmit={(e) => {
+							e.preventDefault();
+							e.stopPropagation();
+							form.handleSubmit();
+						}}
+						className="block space-y-6 mb-8"
+					>
+						<div>
+							<form.Field
+								name="title"
+								children={(field) => (
+									<>
+										<label htmlFor={field.name}>{t('Title')}</label>
+										<Input
+											id={field.name}
+											name={field.name}
+											value={field.state.value}
+											onBlur={field.handleBlur}
+											onChange={(e) => field.handleChange(e.target.value)}
+										/>
+									</>
+								)}
+							/>
+						</div>
+						<div>
+							<form.Field
+								name="description"
+								children={(field) => (
+									<>
+										<label htmlFor={field.name}>{t('Description and notes')}</label>
+										<Textarea
+											id={field.name}
+											name={field.name}
+											value={field.state.value}
+											onBlur={field.handleBlur}
+											onChange={(e) => field.handleChange(e.target.value)}
+											rows={3}
+										/>
+									</>
+								)}
+							/>
+						</div>
+
+						<form.Subscribe
+							selector={(state) => [state.canSubmit, state.isSubmitting]}
+							children={([canSubmit, isSubmitting]) => (
+								<Button size="lg" type="submit" disabled={!canSubmit || isUpdatePending}>
+									{isSubmitting || isUpdatePending ? <Spinner /> : <SendIcon />}{' '}
+									{t('Submit')}
+								</Button>
+							)}
+						/>
+					</form>
+
+					<H2>{t('Questions list')}</H2>
+
+					<ol>
+						{quiz.questions.map((question, index) => {
+							const num = index + 1;
+							return (
+								<li className="mb-6" key={`Question-${question.id}`}>
+									<div className="flex gap-3 justify-between">
+										<p>
+											<span className="font-extrabold">{num}/</span>{' '}
+											<span className="font-semibold">{question.title}</span>
+										</p>
+										<p className="flex gap-3 items-center">
+											<Button
+												onClick={() => {
+													navigate(`/quiz/${quiz.id}/question/` + question.id);
+												}}
+												size="sm"
+											>
+												<PencilIcon /> {t('Edit')}
+											</Button>
+											<Button
+												onClick={() => deleteQuestion(question)}
+												variant="destructive"
+												size="sm"
+											>
+												<TrashIcon /> {t('Delete')}
+											</Button>
+										</p>
+									</div>
+
+									<div className="pl-8 grid grid-cols-2 gap-2">
+										<Answer
+											answer={question.answer1}
+											index={1}
+											goodAnswer={question.good_answer}
+										/>
+										<Answer
+											answer={question.answer2}
+											index={2}
+											goodAnswer={question.good_answer}
+										/>
+										<Answer
+											answer={question.answer3}
+											index={3}
+											goodAnswer={question.good_answer}
+										/>
+										<Answer
+											answer={question.answer4}
+											index={4}
+											goodAnswer={question.good_answer}
+										/>
+									</div>
+								</li>
+							);
+						})}
+					</ol>
+				</>
+			)}
+		</AppLayout>
+	);
+}
+
+type AnswerProps = {
+	index: number;
+	answer: string;
+	goodAnswer: number;
+};
+
+function Answer({ index, answer, goodAnswer }: AnswerProps) {
+	const { t } = useTranslation();
+
+	return (
+		<div className="flex items-center gap-2">
+			<span className="font-medium">{index}.</span>{' '}
+			{answer || <span className="text-muted">{t('Not specified')}</span>}{' '}
+			{goodAnswer === index - 1 && <CheckCircleIcon size={16} className="text-green-400" />}
+		</div>
+	);
+}

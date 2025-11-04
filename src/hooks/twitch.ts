@@ -1,8 +1,7 @@
-import React, { useEffect } from 'react';
-
-import { useTwitch } from '~context/twitch';
+import { useEffect, useState } from 'react';
 
 import { getUsersFollows } from '~api/twitch';
+import { useTwitch } from '~context/twitch';
 
 enum FollowingStatus {
 	Unknown = 'unknown',
@@ -14,7 +13,7 @@ enum FollowingStatus {
 
 const useFollowingStatus = () => {
 	const { authorized } = useTwitch();
-	const [followingStatus, setFollowingStatus] = React.useState(FollowingStatus.Unknown);
+	const [followingStatus, setFollowingStatus] = useState(FollowingStatus.Unknown);
 
 	useEffect(() => {
 		Twitch.ext.actions.requestIdShare();

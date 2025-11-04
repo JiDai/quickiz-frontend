@@ -1,16 +1,29 @@
+import { PropsWithChildren } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+
+import { TerminalIcon } from 'lucide-react';
+
+import { Alert, AlertTitle } from '~/components/ui/alert';
 import {
 	NavigationMenu,
 	NavigationMenuItem,
 	NavigationMenuLink,
 	NavigationMenuList,
 } from '~/components/ui/navigation-menu';
-import { PropsWithChildren } from 'react';
-import { Link } from 'react-router';
-import { useTranslation } from 'react-i18next';
+import { Toaster } from '~/components/ui/sonner';
+import { Spinner } from '~/components/ui/spinner';
 
-type AppLayoutProps = {};
+type AppLayoutProps = {
+	fetching?: boolean;
+	error?: string;
+};
 
-export default function AppLayout({ children }: PropsWithChildren<AppLayoutProps>) {
+export default function AppLayout({
+	fetching,
+	error,
+	children,
+}: PropsWithChildren<AppLayoutProps>) {
 	const { t } = useTranslation();
 
 	return (
@@ -32,7 +45,23 @@ export default function AppLayout({ children }: PropsWithChildren<AppLayoutProps
 				</NavigationMenu>
 			</div>
 
-			<div className="overflow-auto grow p-4">{children}</div>
+			<div className="overflow-auto grow p-4">
+				{error && (
+					<Alert variant="destructive">
+						<TerminalIcon />
+						<AlertTitle>{error}</AlertTitle>
+					</Alert>
+				)}
+
+				{fetching && (
+					<div className="flex flex-col justify-center items-center h-44">
+						<Spinner className="size-8" />
+						<div>{t('Waiting for data...')}</div>
+					</div>
+				)}
+				{!error && !fetching && children}
+			</div>
+			<Toaster position="bottom-center" richColors />
 		</div>
 	);
 }
