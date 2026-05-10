@@ -27,6 +27,15 @@ const getUsersFollows = async (request: UsersFollowsRequest) => {
 	return data;
 };
 
-export { setAuthorization };
+interface TwitchUser {
+	id: string;
+	login: string;
+	display_name: string;
+}
 
-export { getUsersFollows };
+const getUser = async (id: string): Promise<TwitchUser> => {
+	const { data } = await client.get('users', { params: { id } });
+	return data.data[0];
+};
+
+export { setAuthorization, getUsersFollows, getUser };

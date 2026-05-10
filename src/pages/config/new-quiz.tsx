@@ -22,7 +22,6 @@ import backend from '~/lib/backend';
 export function NewQuiz() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-
 	const { mutate: createQuiz, isPending: createIsPending } = useMutation<
 		unknown,
 		Error,

@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { PencilIcon, Plus, PlusIcon, TrashIcon } from 'lucide-react';
 import { toast } from 'sonner';
+import { useTwitch } from '~context/twitch';
 import { DeleteSchema } from '~pages/config/schemas/common-schema';
 
 import AppLayout from '~/components/AppLayout';
@@ -25,13 +26,8 @@ export const Home = () => {
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 
-	// const { followingStatus } = useFollowingStatus();
-	// const { setQuizState } = useQuizUpdate(`quickiz.${import.meta.env.CHANNEL}`);
-	// const ut = useTwitch();
-	//
-	// const channelRef = useRef<RealtimeChannel>(
-	// 	supabase.channel(`quickiz.${import.meta.env.CHANNEL}`),
-	// );
+	const ut = useTwitch();
+	console.log(`ut: `, ut);
 
 	const {
 		data: quizzes,
@@ -39,7 +35,7 @@ export const Home = () => {
 		isLoading,
 	} = useQuery<Array<any>, any>({
 		queryKey: ['quiz'],
-		queryFn: () => backend.get(`/api/quiz/`).then((res) => res.data),
+		queryFn: () => backend.get(`/api/quiz`).then((res) => res.data),
 	});
 
 	const { mutate: deleteQuiz } = useMutation<unknown, Error, DeleteSchema>({

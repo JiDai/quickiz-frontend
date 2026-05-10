@@ -1,23 +1,32 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { QueryClient, QueryClientProvider, useMutation, useQuery } from '@tanstack/react-query';
+import {
+	QueryClient,
+	QueryClientProvider,
+	useMutation,
+	useQuery,
+	useQueryClient,
+} from '@tanstack/react-query';
 import {
 	CheckCircleIcon,
 	ChevronRightIcon,
+	ChevronsRightIcon,
 	EyeIcon,
-	EyeOffIcon,
+	HomeIcon,
 	PlayIcon,
 	RotateCcwIcon,
+	SquareIcon,
 	TrophyIcon,
 } from 'lucide-react';
 import { Toaster, toast } from 'sonner';
-
 import render from '~app/render';
+
 import { Button } from '~/components/ui/button';
 import { Spinner } from '~/components/ui/spinner';
-import backend from '~/lib/backend';
+import { useAnswerCounts } from '~/hooks/useAnswerCounts';
 import '~/i18n/lang';
+import backend from '~/lib/backend';
 import '~/styles/globals.css';
 
 // ---------------------------------------------------------------------------
@@ -32,12 +41,14 @@ type Question = {
 	answer3: string | null;
 	answer4: string | null;
 	good_answer: number; // 0-indexed
+	state: 'running' | 'finished' | 'idle';
 };
 
 type Quiz = {
 	id: string;
 	title: string;
 	description: string;
+	active: boolean;
 	questions: Question[];
 };
 
@@ -166,10 +177,20 @@ function QuizSelectScreen({
 					<button
 						key={quiz.id}
 						onClick={() => onSelect(quiz)}
-						className="w-full text-left rounded-lg border bg-card px-4 py-3 hover:bg-accent transition-colors flex items-center justify-between group"
+						className={`w-full text-left rounded-lg border px-4 py-3 hover:bg-accent transition-colors flex items-center justify-between group ${
+							quiz.active ? 'border-green-500 bg-green-500/5' : 'bg-card'
+						}`}
 					>
 						<div>
-							<p className="font-medium text-sm">{quiz.title}</p>
+							<div className="flex items-center gap-2">
+								<p className="font-medium text-sm">{quiz.title}</p>
+								{quiz.active && (
+									<span className="inline-flex items-center gap-1 text-xs font-medium text-green-600 bg-green-500/10 border border-green-500/30 rounded-full px-2 py-0.5">
+										<span className="size-1.5 rounded-full bg-green-500 animate-pulse" />
+										{t('Live')}
+									</span>
+								)}
+							</div>
 							<p className="text-xs text-muted-foreground">
 								{quiz.questions.length} {t('questions')}
 							</p>
@@ -190,28 +211,59 @@ function QuizReadyScreen({
 	onLaunchQuestion,
 	onShowLeaderboard,
 	onChangeQuiz,
+	onStopQuiz,
 	timerDuration,
 	onChangeTimer,
+	answerCounts,
 }: {
 	quiz: Quiz;
 	onLaunchQuestion: (q: Question, index: number) => void;
 	onShowLeaderboard: () => void;
 	onChangeQuiz: () => void;
+	onStopQuiz: () => void;
 	timerDuration: number;
 	onChangeTimer: (d: number) => void;
+	answerCounts: Record<string, number>;
 }) {
 	const { t } = useTranslation();
 
+	const nextQuestion = quiz.questions.find((q) => q.state !== 'finished');
+	const nextQuestionIndex = nextQuestion ? quiz.questions.indexOf(nextQuestion) : -1;
+
 	return (
 		<div className="space-y-4">
-			<div className="flex items-center justify-between">
-				<h1 className="text-base font-bold truncate">{quiz.title}</h1>
-				<button
-					onClick={onChangeQuiz}
-					className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
-				>
-					<RotateCcwIcon size={12} /> {t('Change')}
-				</button>
+			{/* Header: title + actions */}
+			<div className="flex items-start justify-between gap-2">
+				<div className="min-w-0">
+					<h1 className="text-base font-bold truncate">{quiz.title}</h1>
+				</div>
+				<div className="flex items-center gap-1 shrink-0">
+					<Button size="sm" variant="ghost" onClick={onChangeQuiz} title={t('Home')}>
+						<HomeIcon size={13} />
+					</Button>
+					<Button
+						size="sm"
+						disabled={!nextQuestion}
+						onClick={() => nextQuestion && onLaunchQuestion(nextQuestion, nextQuestionIndex)}
+						title={t('Run quiz')}
+					>
+						<ChevronsRightIcon size={13} />
+						<span className="hidden sm:inline">{t('Run')}</span>
+					</Button>
+					<Button
+						size="sm"
+						variant="outline"
+						onClick={onShowLeaderboard}
+						title={t('Show leaderboard')}
+					>
+						<TrophyIcon size={13} />
+						<span className="hidden sm:inline">{t('Leaderboard')}</span>
+					</Button>
+					<Button size="sm" variant="destructive" onClick={onStopQuiz} title={t('Stop quiz')}>
+						<SquareIcon size={13} />
+						<span className="hidden sm:inline">{t('Stop')}</span>
+					</Button>
+				</div>
 			</div>
 
 			{/* Timer duration selector */}
@@ -232,6 +284,7 @@ function QuizReadyScreen({
 				))}
 			</div>
 
+			{/* Question list */}
 			<div className="space-y-2">
 				<p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
 					{t('Questions')}
@@ -241,26 +294,52 @@ function QuizReadyScreen({
 						{t('No questions in this quiz')}
 					</p>
 				)}
-				{quiz.questions.map((question, index) => (
-					<div
-						key={question.id}
-						className="rounded-lg border bg-card px-3 py-2 flex items-center gap-3"
-					>
-						<span className="text-xs text-muted-foreground font-mono w-5 shrink-0">
-							{index + 1}
-						</span>
-						<p className="text-sm grow truncate">{question.title}</p>
-						<Button size="sm" onClick={() => onLaunchQuestion(question, index)}>
-							<PlayIcon size={12} /> {t('Launch')}
-						</Button>
-					</div>
-				))}
-			</div>
-
-			<div className="flex gap-2 pt-2 border-t">
-				<Button variant="outline" className="flex-1" onClick={onShowLeaderboard}>
-					<TrophyIcon size={14} /> {t('Leaderboard')}
-				</Button>
+				{quiz.questions.map((question, index) => {
+					const count = answerCounts[question.id] ?? 0;
+					return (
+						<div
+							key={question.id}
+							className={`rounded-lg border px-3 py-2 flex items-center gap-3 ${
+								question.state === 'running' ? 'border-green-500 bg-green-500/5' : 'bg-card'
+							}`}
+						>
+							<span className="text-xs text-muted-foreground font-mono w-5 shrink-0">
+								{index + 1}
+							</span>
+							<div className="grow min-w-0">
+								<p className="text-sm truncate flex items-center gap-2">
+									<span>{question.title}</span>
+									{question.state === 'running' && (
+										<span className="inline-flex items-center gap-1 text-xs text-green-600 font-medium">
+											<span className="size-1.5 rounded-full bg-green-500 animate-pulse" />
+											{t('Running')}
+										</span>
+									)}
+									{question.state === 'finished' && (
+										<span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+											<CheckCircleIcon size={10} />
+											{t('Finished')}
+										</span>
+									)}
+								</p>
+								<div className="flex items-center gap-2 mt-0.5">
+									{count >= 0 && (
+										<span className="text-xs text-muted-foreground">
+											{count} {t('answers')}
+										</span>
+									)}
+								</div>
+							</div>
+							<Button
+								size="sm"
+								disabled={question.state === 'finished'}
+								onClick={() => onLaunchQuestion(question, index)}
+							>
+								<PlayIcon size={12} /> {t('Launch')}
+							</Button>
+						</div>
+					);
+				})}
 			</div>
 		</div>
 	);
@@ -273,7 +352,8 @@ function QuestionActiveScreen({
 	timeLeft,
 	timerDuration,
 	onRevealAnswer,
-	onHideUI,
+	onChangeQuiz,
+	onStopQuiz,
 }: {
 	quiz: Quiz;
 	question: Question;
@@ -281,17 +361,33 @@ function QuestionActiveScreen({
 	timeLeft: number;
 	timerDuration: number;
 	onRevealAnswer: () => void;
-	onHideUI: () => void;
+	onChangeQuiz: () => void;
+	onStopQuiz: () => void;
 }) {
 	const { t } = useTranslation();
 
 	return (
 		<div className="space-y-4">
-			<div className="flex items-center justify-between">
-				<h1 className="text-base font-bold truncate">{quiz.title}</h1>
-				<span className="text-xs text-muted-foreground">
-					{questionIndex + 1}/{quiz.questions.length}
-				</span>
+			<div className="flex items-start justify-between gap-2">
+				<div className="min-w-0">
+					<h1 className="text-base font-bold truncate">{quiz.title}</h1>
+					<span className="text-xs text-muted-foreground">
+						{questionIndex + 1}/{quiz.questions.length}
+					</span>
+				</div>
+				<div className="flex items-center gap-1 shrink-0">
+					<Button size="sm" variant="ghost" onClick={onChangeQuiz} title={t('Home')}>
+						<HomeIcon size={13} />
+					</Button>
+					<Button size="sm" onClick={onRevealAnswer} title={t('Reveal answer')}>
+						<EyeIcon size={13} />
+						<span className="hidden sm:inline">{t('Reveal')}</span>
+					</Button>
+					<Button size="sm" variant="destructive" onClick={onStopQuiz} title={t('Stop quiz')}>
+						<SquareIcon size={13} />
+						<span className="hidden sm:inline">{t('Stop')}</span>
+					</Button>
+				</div>
 			</div>
 
 			<div className="flex items-center gap-4 rounded-lg border bg-card p-4">
@@ -303,15 +399,6 @@ function QuestionActiveScreen({
 			</div>
 
 			<QuestionCard question={question} index={questionIndex} />
-
-			<div className="flex gap-2">
-				<Button className="flex-1" onClick={onRevealAnswer}>
-					<EyeIcon size={14} /> {t('Reveal answer')}
-				</Button>
-				<Button variant="outline" onClick={onHideUI}>
-					<EyeOffIcon size={14} /> {t('Hide')}
-				</Button>
-			</div>
 		</div>
 	);
 }
@@ -322,14 +409,18 @@ function AnswerRevealScreen({
 	questionIndex,
 	onNextQuestion,
 	onShowLeaderboard,
-	onHideUI,
+	onBackToQuiz,
+	onChangeQuiz,
+	onStopQuiz,
 }: {
 	quiz: Quiz;
 	question: Question;
 	questionIndex: number;
 	onNextQuestion: (q: Question, index: number) => void;
 	onShowLeaderboard: () => void;
-	onHideUI: () => void;
+	onBackToQuiz: () => void;
+	onChangeQuiz: () => void;
+	onStopQuiz: () => void;
 }) {
 	const { t } = useTranslation();
 	const nextQuestion = quiz.questions[questionIndex + 1];
@@ -337,117 +428,93 @@ function AnswerRevealScreen({
 
 	return (
 		<div className="space-y-4">
-			<div className="flex items-center justify-between">
-				<h1 className="text-base font-bold truncate">{quiz.title}</h1>
-				<span className="text-xs text-muted-foreground">
-					{questionIndex + 1}/{quiz.questions.length}
-				</span>
+			<div className="flex items-start justify-between gap-2">
+				<div className="min-w-0">
+					<h1 className="text-base font-bold truncate">{quiz.title}</h1>
+					<span className="text-xs text-muted-foreground">
+						{questionIndex + 1}/{quiz.questions.length}
+					</span>
+				</div>
+				<div className="flex items-center gap-1 shrink-0">
+					<Button size="sm" variant="ghost" onClick={onChangeQuiz} title={t('Home')}>
+						<HomeIcon size={13} />
+					</Button>
+					{!isLast && (
+						<Button
+							size="sm"
+							onClick={() => onNextQuestion(nextQuestion, questionIndex + 1)}
+							title={t('Next question')}
+						>
+							<PlayIcon size={13} />
+							<span className="hidden sm:inline">{t('Next')}</span>
+						</Button>
+					)}
+					<Button size="sm" variant="outline" onClick={onBackToQuiz} title={t('Back to quiz')}>
+						<RotateCcwIcon size={13} />
+						<span className="hidden sm:inline">{t('Back')}</span>
+					</Button>
+					<Button
+						size="sm"
+						variant="outline"
+						onClick={onShowLeaderboard}
+						title={t('Leaderboard')}
+					>
+						<TrophyIcon size={13} />
+						<span className="hidden sm:inline">{t('Leaderboard')}</span>
+					</Button>
+					<Button size="sm" variant="destructive" onClick={onStopQuiz} title={t('Stop quiz')}>
+						<SquareIcon size={13} />
+						<span className="hidden sm:inline">{t('Stop')}</span>
+					</Button>
+				</div>
 			</div>
 
 			<QuestionCard question={question} index={questionIndex} revealAnswer />
-
-			<div className="flex gap-2 flex-wrap">
-				{!isLast && (
-					<Button
-						className="flex-1"
-						onClick={() => onNextQuestion(nextQuestion, questionIndex + 1)}
-					>
-						<PlayIcon size={14} /> {t('Next question')}
-					</Button>
-				)}
-				<Button variant="outline" className="flex-1" onClick={onShowLeaderboard}>
-					<TrophyIcon size={14} /> {t('Leaderboard')}
-				</Button>
-				<Button variant="ghost" size="sm" onClick={onHideUI}>
-					<EyeOffIcon size={14} /> {t('Hide')}
-				</Button>
-			</div>
 		</div>
 	);
 }
 
 function LeaderboardScreen({
 	quiz,
-	onLaunchQuestion,
+	onBackToQuiz,
 	onChangeQuiz,
-	onHideUI,
-	timerDuration,
-	onChangeTimer,
+	onStopQuiz,
 }: {
 	quiz: Quiz;
-	onLaunchQuestion: (q: Question, index: number) => void;
+	onBackToQuiz: () => void;
 	onChangeQuiz: () => void;
-	onHideUI: () => void;
-	timerDuration: number;
-	onChangeTimer: (d: number) => void;
+	onStopQuiz: () => void;
 }) {
 	const { t } = useTranslation();
 
 	return (
 		<div className="space-y-4">
-			<div className="flex items-center justify-between">
-				<h1 className="text-base font-bold truncate">{quiz.title}</h1>
-				<button
-					onClick={onChangeQuiz}
-					className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
-				>
-					<RotateCcwIcon size={12} /> {t('Change')}
-				</button>
+			{/* Header: title + actions */}
+			<div className="flex items-start justify-between gap-2">
+				<div className="min-w-0">
+					<h1 className="text-base font-bold truncate">{quiz.title}</h1>
+				</div>
+				<div className="flex items-center gap-1 shrink-0">
+					<Button size="sm" variant="ghost" onClick={onChangeQuiz} title={t('Home')}>
+						<HomeIcon size={13} />
+					</Button>
+					<Button size="sm" variant="outline" onClick={onBackToQuiz} title={t('Back to quiz')}>
+						<RotateCcwIcon size={13} />
+						<span className="hidden sm:inline">{t('Back to quiz')}</span>
+					</Button>
+					<Button size="sm" variant="destructive" onClick={onStopQuiz} title={t('Stop quiz')}>
+						<SquareIcon size={13} />
+						<span className="hidden sm:inline">{t('Stop')}</span>
+					</Button>
+				</div>
 			</div>
 
 			<div className="rounded-lg border bg-card p-4 flex items-center gap-3">
 				<TrophyIcon className="text-yellow-500" size={24} />
 				<div>
 					<p className="font-semibold text-sm">{t('Leaderboard displayed')}</p>
-					<p className="text-xs text-muted-foreground">
-						{t('Viewers can see the scores')}
-					</p>
+					<p className="text-xs text-muted-foreground">{t('Viewers can see the scores')}</p>
 				</div>
-			</div>
-
-			<div className="space-y-2">
-				<p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-					{t('Launch another question')}
-				</p>
-
-				{/* Timer duration selector */}
-				<div className="flex items-center gap-2">
-					<span className="text-xs text-muted-foreground">{t('Timer')}:</span>
-					{TIMER_OPTIONS.map((d) => (
-						<button
-							key={d}
-							onClick={() => onChangeTimer(d)}
-							className={`text-xs px-2 py-1 rounded border transition-colors ${
-								timerDuration === d
-									? 'bg-primary text-primary-foreground border-primary'
-									: 'border-border hover:bg-accent'
-							}`}
-						>
-							{d}s
-						</button>
-					))}
-				</div>
-
-				{quiz.questions.map((question, index) => (
-					<div
-						key={question.id}
-						className="rounded-lg border bg-card px-3 py-2 flex items-center gap-3"
-					>
-						<span className="text-xs text-muted-foreground font-mono w-5 shrink-0">
-							{index + 1}
-						</span>
-						<p className="text-sm grow truncate">{question.title}</p>
-						<Button size="sm" onClick={() => onLaunchQuestion(question, index)}>
-							<PlayIcon size={12} /> {t('Launch')}
-						</Button>
-					</div>
-				))}
-			</div>
-
-			<div className="flex gap-2 pt-2 border-t">
-				<Button variant="outline" className="flex-1" onClick={onHideUI}>
-					<EyeOffIcon size={14} /> {t('Hide')}
-				</Button>
 			</div>
 		</div>
 	);
@@ -464,15 +531,26 @@ function LiveConfig() {
 	const [timerDuration, setTimerDuration] = useState<number>(30);
 	const [timeLeft, setTimeLeft] = useState<number>(30);
 	const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+	const queryClient = useQueryClient();
+
+	const { counts: answerCounts, refetch: refetchAnswerCounts } = useAnswerCounts(
+		selectedQuiz?.questions.map((q) => q.id) ?? [],
+	);
 
 	const { data: quizzes, isLoading } = useQuery<Quiz[]>({
 		queryKey: ['quizzes'],
-		queryFn: () => backend.get('/api/quiz/').then((res) => res.data),
+		queryFn: () => backend.get('/api/quiz').then((res) => res.data),
 	});
 
-	const { mutate: broadcast } = useMutation({
+	const { mutateAsync: launch } = useMutation({
+		mutationFn: (payload: { action: string; quizId?: string; questionId?: string; stateData: unknown }) =>
+			backend.post('/api/quiz/session', payload).then((res) => res.data),
+		onError: () => toast.error('Action failed'),
+	});
+
+	const { mutateAsync: broadcast } = useMutation({
 		mutationFn: (payload: { stateName: string; stateData: unknown }) =>
-			backend.post('/api/quiz/launch', payload).then((res) => res.data),
+			backend.post('/api/quiz/broadcast', payload).then((res) => res.data),
 		onError: () => toast.error('Broadcast failed'),
 	});
 
@@ -482,6 +560,13 @@ function LiveConfig() {
 			if (timerRef.current) clearInterval(timerRef.current);
 		};
 	}, []);
+
+	// Auto-reveal when timer hits 0
+	useEffect(() => {
+		if (timeLeft === 0 && phase === 'QUESTION_ACTIVE') {
+			handleRevealAnswer();
+		}
+	}, [timeLeft]);
 
 	const startTimer = (duration: number) => {
 		if (timerRef.current) clearInterval(timerRef.current);
@@ -505,43 +590,84 @@ function LiveConfig() {
 		setSelectedQuiz(quiz);
 		setCurrentQuestionIndex(0);
 		setPhase('QUIZ_READY');
+		refetchAnswerCounts();
 	};
 
-	const handleLaunchQuestion = (question: Question, index: number) => {
+	// Refetch counts whenever returning to QUIZ_READY
+	useEffect(() => {
+		if (phase === 'QUIZ_READY') refetchAnswerCounts();
+	}, [phase]);
+
+	const updateQuestionState = (question: Question, state: Question['state']) => {
+		setSelectedQuiz((prev) =>
+			prev
+				? { ...prev, questions: prev.questions.map((q) => (q.id === question.id ? { ...q, state } : q)) }
+				: prev,
+		);
+	};
+
+	const handleLaunchQuestion = async (question: Question, index: number) => {
+		const prevPhase = phase;
 		setCurrentQuestionIndex(index);
-		broadcast({
-			stateName: 'QUESTION',
-			stateData: { question, duration: timerDuration },
-		});
 		setPhase('QUESTION_ACTIVE');
 		startTimer(timerDuration);
+		updateQuestionState(question, 'running');
+		try {
+			await launch({ action: 'START_QUESTION', quizId: selectedQuiz!.id, questionId: question.id, stateData: { question, duration: timerDuration } });
+		} catch {
+			stopTimer();
+			setPhase(prevPhase);
+		}
 	};
 
-	const handleRevealAnswer = () => {
+	const handleRevealAnswer = async () => {
+		const prevPhase = phase;
 		stopTimer();
 		const question = selectedQuiz!.questions[currentQuestionIndex];
-		broadcast({
-			stateName: 'ANSWER_REVEAL',
-			stateData: { question },
-		});
 		setPhase('ANSWER_REVEAL');
+		updateQuestionState(question, 'finished');
+		refetchAnswerCounts();
+		try {
+			await launch({ action: 'FINISH_QUESTION', questionId: question.id, stateData: { question } });
+		} catch {
+			setPhase(prevPhase);
+		}
 	};
 
-	const handleShowLeaderboard = () => {
-		broadcast({ stateName: 'LEADERBOARD', stateData: {} });
+	const handleShowLeaderboard = async () => {
+		const prevPhase = phase;
 		setPhase('LEADERBOARD');
+		try {
+			await broadcast({ stateName: 'LEADERBOARD', stateData: { questions: selectedQuiz!.questions } });
+		} catch {
+			setPhase(prevPhase);
+		}
 	};
 
-	const handleHideUI = () => {
-		broadcast({ stateName: 'IDLE', stateData: {} });
-		setPhase('QUIZ_READY');
-	};
-
-	const handleChangeQuiz = () => {
+	const handleChangeQuiz = async () => {
+		const prevPhase = phase;
 		stopTimer();
-		broadcast({ stateName: 'IDLE', stateData: {} });
 		setSelectedQuiz(null);
 		setPhase('QUIZ_SELECT');
+		try {
+			await broadcast({ stateName: 'IDLE', stateData: {} });
+		} catch {
+			setPhase(prevPhase);
+		}
+	};
+
+	const handleStopQuiz = async () => {
+		const prevPhase = phase;
+		const prevQuiz = selectedQuiz;
+		stopTimer();
+		setSelectedQuiz(null);
+		setPhase('QUIZ_SELECT');
+		try {
+			await launch({ action: 'STOP_QUIZ', quizId: prevQuiz?.id, stateData: {} });
+		} catch {
+			setPhase(prevPhase);
+			setSelectedQuiz(prevQuiz);
+		}
 	};
 
 	const currentQuestion = selectedQuiz?.questions[currentQuestionIndex] ?? null;
@@ -549,11 +675,7 @@ function LiveConfig() {
 	return (
 		<div className="min-h-screen bg-background text-foreground p-4">
 			{phase === 'QUIZ_SELECT' && (
-				<QuizSelectScreen
-					quizzes={quizzes}
-					isLoading={isLoading}
-					onSelect={handleSelectQuiz}
-				/>
+				<QuizSelectScreen quizzes={quizzes} isLoading={isLoading} onSelect={handleSelectQuiz} />
 			)}
 
 			{phase === 'QUIZ_READY' && selectedQuiz && (
@@ -562,8 +684,10 @@ function LiveConfig() {
 					onLaunchQuestion={handleLaunchQuestion}
 					onShowLeaderboard={handleShowLeaderboard}
 					onChangeQuiz={handleChangeQuiz}
+					onStopQuiz={handleStopQuiz}
 					timerDuration={timerDuration}
 					onChangeTimer={setTimerDuration}
+					answerCounts={answerCounts}
 				/>
 			)}
 
@@ -575,7 +699,8 @@ function LiveConfig() {
 					timeLeft={timeLeft}
 					timerDuration={timerDuration}
 					onRevealAnswer={handleRevealAnswer}
-					onHideUI={handleHideUI}
+					onChangeQuiz={handleChangeQuiz}
+					onStopQuiz={handleStopQuiz}
 				/>
 			)}
 
@@ -586,18 +711,18 @@ function LiveConfig() {
 					questionIndex={currentQuestionIndex}
 					onNextQuestion={handleLaunchQuestion}
 					onShowLeaderboard={handleShowLeaderboard}
-					onHideUI={handleHideUI}
+					onBackToQuiz={() => setPhase('QUIZ_READY')}
+					onChangeQuiz={handleChangeQuiz}
+					onStopQuiz={handleStopQuiz}
 				/>
 			)}
 
 			{phase === 'LEADERBOARD' && selectedQuiz && (
 				<LeaderboardScreen
 					quiz={selectedQuiz}
-					onLaunchQuestion={handleLaunchQuestion}
+					onBackToQuiz={() => setPhase('QUIZ_READY')}
 					onChangeQuiz={handleChangeQuiz}
-					onHideUI={handleHideUI}
-					timerDuration={timerDuration}
-					onChangeTimer={setTimerDuration}
+					onStopQuiz={handleStopQuiz}
 				/>
 			)}
 

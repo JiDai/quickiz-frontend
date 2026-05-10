@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router';
 
 import { useForm } from '@tanstack/react-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircleIcon, PencilIcon, Plus, SendIcon, TrashIcon } from 'lucide-react';
+import { CheckCircleIcon, LockIcon, PencilIcon, Plus, SendIcon, TrashIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { DeleteSchema } from '~pages/config/schemas/common-schema';
 
@@ -84,6 +84,8 @@ export function Quiz() {
 		},
 	});
 
+	const isActive = !!quiz?.active;
+
 	return (
 		<AppLayout fetching={isFetching} error={error?.message}>
 			{quiz && (
@@ -95,10 +97,18 @@ export function Quiz() {
 							onClick={() => {
 								navigate(`/quiz/${quizId}/new-question`);
 							}}
+							disabled={isActive}
 						>
 							<Plus /> {t('Add questions')}
 						</Button>
 					</H1>
+
+					{isActive && (
+						<div className="flex items-center gap-2 text-sm text-amber-600 bg-amber-50 border border-amber-200 rounded-md px-3 py-2 mb-4">
+							<LockIcon size={14} />
+							{t('This quiz is currently active and cannot be edited.')}
+						</div>
+					)}
 
 					<form
 						onSubmit={(e) => {
@@ -120,6 +130,7 @@ export function Quiz() {
 											value={field.state.value}
 											onBlur={field.handleBlur}
 											onChange={(e) => field.handleChange(e.target.value)}
+											disabled={isActive}
 										/>
 									</>
 								)}
@@ -138,6 +149,7 @@ export function Quiz() {
 											onBlur={field.handleBlur}
 											onChange={(e) => field.handleChange(e.target.value)}
 											rows={3}
+											disabled={isActive}
 										/>
 									</>
 								)}
@@ -147,7 +159,7 @@ export function Quiz() {
 						<form.Subscribe
 							selector={(state) => [state.canSubmit, state.isSubmitting]}
 							children={([canSubmit, isSubmitting]) => (
-								<Button size="lg" type="submit" disabled={!canSubmit || isUpdatePending}>
+								<Button size="lg" type="submit" disabled={isActive || !canSubmit || isUpdatePending}>
 									{isSubmitting || isUpdatePending ? <Spinner /> : <SendIcon />}{' '}
 									{t('Submit')}
 								</Button>
@@ -173,6 +185,7 @@ export function Quiz() {
 													navigate(`/quiz/${quiz.id}/question/` + question.id);
 												}}
 												size="sm"
+												disabled={isActive}
 											>
 												<PencilIcon /> {t('Edit')}
 											</Button>
@@ -180,6 +193,7 @@ export function Quiz() {
 												onClick={() => deleteQuestion(question)}
 												variant="destructive"
 												size="sm"
+												disabled={isActive}
 											>
 												<TrashIcon /> {t('Delete')}
 											</Button>

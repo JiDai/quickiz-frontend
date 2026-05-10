@@ -4,6 +4,7 @@ export const quizSchema = z.object({
 	id: z.string(),
 	title: z.string().min(1),
 	description: z.string(),
+	active: z.boolean().nullable(),
 	questions: z.array(
 		z.object({
 			id: z.string(),

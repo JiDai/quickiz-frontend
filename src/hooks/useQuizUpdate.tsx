@@ -2,18 +2,14 @@ import { useEffect, useState } from 'react';
 
 import supabase from '../supabase';
 
-enum SupabaseEventName {
-	QUESTION_STARTED = 'QUESTION_STARTED',
-}
-
 type SupabaseEvent = {
-	type: SupabaseEventName;
 	event: string;
 	payload: {
 		stateName: string;
-		[key: string]: unknown;
+		stateData: unknown;
 	};
 };
+
 export enum StateEventName {
 	IDLE = 'IDLE',
 	QUESTION = 'QUESTION',
@@ -23,38 +19,30 @@ export enum StateEventName {
 
 type StateEvent = {
 	name: StateEventName;
-	event?: string;
 	data?: Record<string, unknown>;
-	timestamp: string; // ISO Date
+	timestamp: string;
 };
 
 export const useQuizUpdate = (channelName: string) => {
 	const [quizState, setQuizState] = useState<StateEvent>({
-		name: 'idle',
+		name: StateEventName.IDLE,
 		timestamp: new Date().toISOString(),
 	});
 
 	useEffect(() => {
-		// Create a new channel subscription
 		const channel = supabase.channel(channelName);
-		// Listen to all events: INSERT, UPDATE, DELETE, etc.
-		const eventSubscription = channel
+		channel
 			.on('broadcast', { event: 'quiz-state' }, (event: SupabaseEvent) => {
-				console.log(`event: `, event);
-				console.log(`payload: `, event.payload);
 				const { stateName, stateData } = event.payload;
-				// Update state with event data
 				setQuizState({
-					name: stateName as StateEvent['name'],
-					data: stateData,
+					name: stateName as StateEventName,
+					data: stateData as Record<string, unknown>,
 					timestamp: new Date().toISOString(),
 				});
 			})
 			.subscribe();
 
-		// Cleanup the subscription when the component unmounts
 		return () => {
-			console.log('remove channel');
 			channel.unsubscribe();
 		};
 	}, [channelName]);
