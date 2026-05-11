@@ -1,0 +1,202 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate, useParams } from 'react-router';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+	CheckCircleIcon,
+	ChevronsRightIcon,
+	HomeIcon,
+	PlayIcon,
+	SquareIcon,
+	TrophyIcon,
+} from 'lucide-react';
+import { toast } from 'sonner';
+
+import { Button } from '~/components/ui/button';
+import { Spinner } from '~/components/ui/spinner';
+import { useAnswerCounts } from '~/hooks/useAnswerCounts';
+import backend from '~/lib/backend';
+
+import { TIMER_OPTIONS } from './types';
+import type { Question, Quiz } from './types';
+
+export function QuizReady() {
+	const { t } = useTranslation();
+	const { quizId } = useParams<{ quizId: string }>();
+	const navigate = useNavigate();
+	const queryClient = useQueryClient();
+	const [timerDuration, setTimerDuration] = useState(30);
+
+	const { data: quizzes, isLoading } = useQuery<Quiz[]>({
+		queryKey: ['quizzes'],
+		queryFn: () => backend.get('/api/quiz').then((res) => res.data),
+	});
+
+	const quiz = quizzes?.find((q) => q.id === quizId);
+
+	const { counts: answerCounts } = useAnswerCounts(quiz?.questions.map((q) => q.id) ?? []);
+
+	const { mutateAsync: launch } = useMutation({
+		mutationFn: (payload: { action: string; quizId?: string; questionId?: string; stateData: unknown }) =>
+			backend.post('/api/quiz/session', payload).then((res) => res.data),
+		onError: () => toast.error('Action failed'),
+	});
+
+	const { mutateAsync: broadcast } = useMutation({
+		mutationFn: (payload: { stateName: string; stateData: unknown }) =>
+			backend.post('/api/quiz/broadcast', payload).then((res) => res.data),
+		onError: () => toast.error('Broadcast failed'),
+	});
+
+	const handleLaunchQuestion = async (question: Question, index: number) => {
+		await launch({
+			action: 'START_QUESTION',
+			quizId,
+			questionId: question.id,
+			stateData: { question, duration: timerDuration },
+		});
+		await queryClient.invalidateQueries({ queryKey: ['quizzes'] });
+		navigate(`/quiz/${quizId}/question/${question.id}?duration=${timerDuration}`);
+	};
+
+	const handleShowLeaderboard = async () => {
+		await broadcast({ stateName: 'LEADERBOARD', stateData: { questions: quiz?.questions } });
+		navigate(`/quiz/${quizId}/leaderboard`);
+	};
+
+	const handleChangeQuiz = async () => {
+		await broadcast({ stateName: 'IDLE', stateData: {} });
+		navigate('/');
+	};
+
+	const handleStopQuiz = async () => {
+		await launch({ action: 'STOP_QUIZ', quizId, stateData: {} });
+		await queryClient.invalidateQueries({ queryKey: ['quizzes'] });
+		navigate('/');
+	};
+
+	if (isLoading) {
+		return (
+			<div className="flex justify-center py-8">
+				<Spinner className="size-6" />
+			</div>
+		);
+	}
+
+	if (!quiz) return null;
+
+	const nextQuestion = quiz.questions.find((q) => q.state !== 'finished');
+	const nextQuestionIndex = nextQuestion ? quiz.questions.indexOf(nextQuestion) : -1;
+
+	return (
+		<div className="space-y-4">
+			<div className="flex items-start justify-between gap-2">
+				<div className="min-w-0">
+					<h1 className="text-base font-bold truncate">{quiz.title}</h1>
+				</div>
+				<div className="flex items-center gap-1 shrink-0">
+					<Button size="sm" variant="ghost" onClick={handleChangeQuiz} title={t('Home')}>
+						<HomeIcon size={13} />
+					</Button>
+					<Button
+						size="sm"
+						disabled={!nextQuestion}
+						onClick={() => nextQuestion && handleLaunchQuestion(nextQuestion, nextQuestionIndex)}
+						title={t('Run quiz')}
+					>
+						<ChevronsRightIcon size={13} />
+						<span className="hidden sm:inline">{t('Run')}</span>
+					</Button>
+					<Button
+						size="sm"
+						variant="outline"
+						onClick={handleShowLeaderboard}
+						title={t('Show leaderboard')}
+					>
+						<TrophyIcon size={13} />
+						<span className="hidden sm:inline">{t('Leaderboard')}</span>
+					</Button>
+					<Button size="sm" variant="destructive" onClick={handleStopQuiz} title={t('Stop quiz')}>
+						<SquareIcon size={13} />
+						<span className="hidden sm:inline">{t('Stop')}</span>
+					</Button>
+				</div>
+			</div>
+
+			<div className="flex items-center gap-2">
+				<span className="text-xs text-muted-foreground">{t('Timer')}:</span>
+				{TIMER_OPTIONS.map((d) => (
+					<button
+						key={d}
+						onClick={() => setTimerDuration(d)}
+						className={`text-xs px-2 py-1 rounded border transition-colors ${
+							timerDuration === d
+								? 'bg-primary text-primary-foreground border-primary'
+								: 'border-border hover:bg-accent'
+						}`}
+					>
+						{d}s
+					</button>
+				))}
+			</div>
+
+			<div className="space-y-2">
+				<p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+					{t('Questions')}
+				</p>
+				{quiz.questions.length === 0 && (
+					<p className="text-sm text-muted-foreground text-center py-4">
+						{t('No questions in this quiz')}
+					</p>
+				)}
+				{quiz.questions.map((question, index) => {
+					const count = answerCounts[question.id] ?? 0;
+					return (
+						<div
+							key={question.id}
+							className={`rounded-lg border px-3 py-2 flex items-center gap-3 ${
+								question.state === 'running' ? 'border-green-500 bg-green-500/5' : 'bg-card'
+							}`}
+						>
+							<span className="text-xs text-muted-foreground font-mono w-5 shrink-0">
+								{index + 1}
+							</span>
+							<div className="grow min-w-0">
+								<p className="text-sm truncate flex items-center gap-2">
+									<span>{question.title}</span>
+									{question.state === 'running' && (
+										<span className="inline-flex items-center gap-1 text-xs text-green-600 font-medium">
+											<span className="size-1.5 rounded-full bg-green-500 animate-pulse" />
+											{t('Running')}
+										</span>
+									)}
+									{question.state === 'finished' && (
+										<span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+											<CheckCircleIcon size={10} />
+											{t('Finished')}
+										</span>
+									)}
+								</p>
+								<div className="flex items-center gap-2 mt-0.5">
+									{count >= 0 && (
+										<span className="text-xs text-muted-foreground">
+											{count} {t('answers')}
+										</span>
+									)}
+								</div>
+							</div>
+							<Button
+								size="sm"
+								disabled={question.state === 'finished'}
+								onClick={() => handleLaunchQuestion(question, index)}
+							>
+								<PlayIcon size={12} /> {t('Launch')}
+							</Button>
+						</div>
+					);
+				})}
+			</div>
+		</div>
+	);
+}
