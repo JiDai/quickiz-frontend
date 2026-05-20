@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { StopQuizDialog } from './components/StopQuizDialog';
 import { EyeIcon, HomeIcon, SquareIcon } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -113,10 +114,12 @@ export function QuestionActive() {
 						<EyeIcon size={13} />
 						<span className="hidden sm:inline">{t('Reveal')}</span>
 					</Button>
-					<Button size="sm" variant="destructive" onClick={handleStopQuiz} title={t('Stop quiz')}>
-						<SquareIcon size={13} />
-						<span className="hidden sm:inline">{t('Stop')}</span>
-					</Button>
+					<StopQuizDialog onConfirm={handleStopQuiz}>
+						<Button size="sm" variant="destructive" title={t('Stop quiz')}>
+							<SquareIcon size={13} />
+							<span className="hidden sm:inline">{t('Stop')}</span>
+						</Button>
+					</StopQuizDialog>
 				</div>
 			</div>
 

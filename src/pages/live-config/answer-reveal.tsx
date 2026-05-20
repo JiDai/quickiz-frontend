@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { StopQuizDialog } from './components/StopQuizDialog';
 import { HomeIcon, PlayIcon, RotateCcwIcon, SquareIcon, TrophyIcon } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -56,8 +57,13 @@ export function AnswerReveal() {
 	};
 
 	const handleShowLeaderboard = async () => {
-		await broadcast({ stateName: 'LEADERBOARD', stateData: { questions: quiz?.questions } });
+		await broadcast({ stateName: 'LEADERBOARD', stateData: { totalQuestions: quiz?.questions.length } });
 		navigate(`/quiz/${quizId}/leaderboard`);
+	};
+
+	const handleBackToQuiz = async () => {
+		await broadcast({ stateName: 'IDLE', stateData: {} });
+		navigate(`/quiz/${quizId}`);
 	};
 
 	const handleChangeQuiz = async () => {
@@ -100,7 +106,7 @@ export function AnswerReveal() {
 							<span className="hidden sm:inline">{t('Next')}</span>
 						</Button>
 					)}
-					<Button size="sm" variant="outline" onClick={() => navigate(`/quiz/${quizId}`)} title={t('Back to quiz')}>
+					<Button size="sm" variant="outline" onClick={handleBackToQuiz} title={t('Back to quiz')}>
 						<RotateCcwIcon size={13} />
 						<span className="hidden sm:inline">{t('Back')}</span>
 					</Button>
@@ -113,10 +119,12 @@ export function AnswerReveal() {
 						<TrophyIcon size={13} />
 						<span className="hidden sm:inline">{t('Leaderboard')}</span>
 					</Button>
-					<Button size="sm" variant="destructive" onClick={handleStopQuiz} title={t('Stop quiz')}>
-						<SquareIcon size={13} />
-						<span className="hidden sm:inline">{t('Stop')}</span>
-					</Button>
+					<StopQuizDialog onConfirm={handleStopQuiz}>
+						<Button size="sm" variant="destructive" title={t('Stop quiz')}>
+							<SquareIcon size={13} />
+							<span className="hidden sm:inline">{t('Stop')}</span>
+						</Button>
+					</StopQuizDialog>
 				</div>
 			</div>
 

@@ -1,15 +1,20 @@
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { HomeIcon, RotateCcwIcon, SquareIcon, TrophyIcon } from 'lucide-react';
+import { StopQuizDialog } from './components/StopQuizDialog';
+import { HomeIcon, RotateCcwIcon, SquareIcon } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Button } from '~/components/ui/button';
 import { Spinner } from '~/components/ui/spinner';
 import backend from '~/lib/backend';
+import supabase from '~/supabase';
 
 import type { Quiz } from './types';
+
+const MEDALS = ['🥇', '🥈', '🥉'];
 
 export function Leaderboard() {
 	const { t } = useTranslation();
@@ -23,6 +28,36 @@ export function Leaderboard() {
 	});
 
 	const quiz = quizzes?.find((q) => q.id === quizId);
+	const questionIds = useMemo(() => quiz?.questions.map((q) => q.id) ?? [], [quiz]);
+
+	const { data: answers = [] } = useQuery({
+		queryKey: ['leaderboard-answers', quizId],
+		queryFn: async () => {
+			const { data } = await supabase
+				.from('viewer_answer')
+				.select('*')
+				.in('question_id', questionIds);
+			return data ?? [];
+		},
+		enabled: questionIds.length > 0,
+		refetchInterval: 5000,
+	});
+
+	const scores = useMemo(() => {
+		if (!quiz) return [];
+		const map: Record<string, { name: string; correct: number }> = {};
+		for (const row of answers) {
+			const question = quiz.questions.find((q) => q.id === row.question_id);
+			if (!question) continue;
+			if (!map[row.viewer_id]) {
+				map[row.viewer_id] = { name: row.viewer_name ?? row.viewer_id, correct: 0 };
+			}
+			if (Number(row.answer) === Number(question.good_answer)) map[row.viewer_id].correct++;
+		}
+		return Object.entries(map)
+			.map(([viewerId, { name, correct }]) => ({ viewerId, name, correct }))
+			.sort((a, b) => b.correct - a.correct);
+	}, [answers, quiz]);
 
 	const { mutateAsync: launch } = useMutation({
 		mutationFn: (payload: { action: string; quizId?: string; stateData: unknown }) =>
@@ -35,6 +70,11 @@ export function Leaderboard() {
 			backend.post('/api/quiz/broadcast', payload).then((res) => res.data),
 		onError: () => toast.error('Broadcast failed'),
 	});
+
+	const handleBackToQuiz = async () => {
+		await broadcast({ stateName: 'IDLE', stateData: {} });
+		navigate(`/quiz/${quizId}`);
+	};
 
 	const handleChangeQuiz = async () => {
 		await broadcast({ stateName: 'IDLE', stateData: {} });
@@ -67,23 +107,42 @@ export function Leaderboard() {
 					<Button size="sm" variant="ghost" onClick={handleChangeQuiz} title={t('Home')}>
 						<HomeIcon size={13} />
 					</Button>
-					<Button size="sm" variant="outline" onClick={() => navigate(`/quiz/${quizId}`)} title={t('Back to quiz')}>
+					<Button size="sm" variant="outline" onClick={handleBackToQuiz} title={t('Back to quiz')}>
 						<RotateCcwIcon size={13} />
 						<span className="hidden sm:inline">{t('Back to quiz')}</span>
 					</Button>
-					<Button size="sm" variant="destructive" onClick={handleStopQuiz} title={t('Stop quiz')}>
-						<SquareIcon size={13} />
-						<span className="hidden sm:inline">{t('Stop')}</span>
-					</Button>
+					<StopQuizDialog onConfirm={handleStopQuiz}>
+						<Button size="sm" variant="destructive" title={t('Stop quiz')}>
+							<SquareIcon size={13} />
+							<span className="hidden sm:inline">{t('Stop')}</span>
+						</Button>
+					</StopQuizDialog>
 				</div>
 			</div>
 
-			<div className="rounded-lg border bg-card p-4 flex items-center gap-3">
-				<TrophyIcon className="text-yellow-500" size={24} />
-				<div>
-					<p className="font-semibold text-sm">{t('Leaderboard displayed')}</p>
-					<p className="text-xs text-muted-foreground">{t('Viewers can see the scores')}</p>
-				</div>
+			<div className="space-y-2">
+				<h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
+					🏆 {t('Leaderboard')}
+				</h2>
+
+				{scores.length === 0 && (
+					<p className="text-sm text-muted-foreground text-center py-4">{t('No answers yet')}</p>
+				)}
+
+				<ol className="space-y-2">
+					{scores.map((s, i) => (
+						<li
+							key={s.viewerId}
+							className="flex items-center gap-3 rounded-lg border bg-card px-3 py-2"
+						>
+							<span className="w-6 text-center text-sm">{MEDALS[i] ?? i + 1}</span>
+							<span className="grow text-sm truncate">{s.name}</span>
+							<span className="text-sm font-bold text-green-600">
+								{s.correct}/{quiz.questions.length}
+							</span>
+						</li>
+					))}
+				</ol>
 			</div>
 		</div>
 	);

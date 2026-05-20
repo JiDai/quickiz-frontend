@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import supabase from '../supabase';
-
 import render from '~app/render';
+import { getUser } from '~/api/twitch';
+import backend from '~/lib/backend';
 import { useTwitch } from '~context/twitch';
 import { StateEventName, useQuizUpdate } from '~/hooks/useQuizUpdate';
 import '~/i18n/lang';
@@ -23,6 +23,8 @@ type Question = {
 	good_answer: number; // 0-indexed
 };
 
+type ViewerScore = { viewerId: string; name: string; correct: number };
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -41,12 +43,14 @@ function QuestionView({
 	question,
 	duration,
 	viewerId,
+	viewerName,
 	selectedAnswer,
 	onAnswer,
 }: {
 	question: Question;
 	duration: number;
 	viewerId: string;
+	viewerName: string;
 	selectedAnswer: number | null;
 	onAnswer: (index: number) => void;
 }) {
@@ -74,10 +78,11 @@ function QuestionView({
 	const handleClick = async (index: number) => {
 		if (isLocked) return;
 		onAnswer(index);
-		await supabase.from('viewer_answer').insert({
+		await backend.post('/api/quiz/answer', {
 			answer: index,
-			question_id: question.id,
-			viewer_id: viewerId,
+			questionId: question.id,
+			viewerId,
+			viewerName,
 		});
 	};
 
@@ -177,41 +182,42 @@ function AnswerRevealView({
 }
 
 // ---------------------------------------------------------------------------
+// Join screen
+// ---------------------------------------------------------------------------
+
+function JoinScreen({ onJoin }: { onJoin: () => void }) {
+	const { t } = useTranslation();
+
+	return (
+		<div className="p-4 flex flex-col items-center gap-4 text-center">
+			<p className="text-2xl">🎮</p>
+			<div>
+				<p className="font-bold text-sm">{t('Join the quiz')}</p>
+				<p className="text-xs text-muted-foreground mt-1">
+					{t('Share your Twitch identity to participate and appear on the leaderboard.')}
+				</p>
+			</div>
+			<button
+				onClick={onJoin}
+				className="w-full rounded-lg bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold hover:bg-primary/90 transition-colors"
+			>
+				{t('Join')}
+			</button>
+		</div>
+	);
+}
+
+// ---------------------------------------------------------------------------
 // Leaderboard
 // ---------------------------------------------------------------------------
 
-type ViewerScore = { viewerId: string; correct: number };
-
-function LeaderBoardView({ questions }: { questions: Question[] }) {
+function LeaderBoardView({ totalQuestions }: { totalQuestions: number }) {
 	const { t } = useTranslation();
 	const [scores, setScores] = useState<ViewerScore[]>([]);
 
 	useEffect(() => {
-		if (!questions.length) return;
-		const questionIds = questions.map((q) => q.id);
-
-		supabase
-			.from('viewer_answer')
-			.select('*')
-			.in('question_id', questionIds)
-			.then(({ data }) => {
-				if (!data) return;
-
-				const map: Record<string, number> = {};
-				for (const row of data) {
-					const question = questions.find((q) => q.id === row.question_id);
-					if (!question) continue;
-					if (!map[row.viewer_id]) map[row.viewer_id] = 0;
-					if (row.answer === question.good_answer) map[row.viewer_id]++;
-				}
-
-				const sorted = Object.entries(map)
-					.map(([viewerId, correct]) => ({ viewerId, correct }))
-					.sort((a, b) => b.correct - a.correct);
-
-				setScores(sorted);
-			});
-	}, [questions]);
+		backend.get<ViewerScore[]>('/api/quiz/leaderboard').then(({ data }) => setScores(data));
+	}, []);
 
 	const medals = ['🥇', '🥈', '🥉'];
 
@@ -230,11 +236,9 @@ function LeaderBoardView({ questions }: { questions: Question[] }) {
 						className="flex items-center gap-3 rounded-lg border bg-card px-3 py-2"
 					>
 						<span className="w-6 text-center">{medals[i] ?? i + 1}</span>
-						<span className="grow text-sm font-mono truncate text-muted-foreground">
-							{s.viewerId}
-						</span>
+						<span className="grow text-sm truncate">{s.name}</span>
 						<span className="text-sm font-bold text-green-600">
-							{s.correct}/{questions.length}
+							{s.correct}/{totalQuestions}
 						</span>
 					</li>
 				))}
@@ -253,6 +257,33 @@ const App = () => {
 	const viewerId = ut.authorized?.userId ?? '';
 
 	const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
+	const [quizStarted, setQuizStarted] = useState(false);
+	const [viewerName, setViewerName] = useState<string>(() => {
+		const stored = localStorage.getItem('quickiz_viewer_name');
+		if (stored) return stored;
+		const generated = `Viewer-${crypto.randomUUID().slice(0, 6)}`;
+		localStorage.setItem('quickiz_viewer_name', generated);
+		return generated;
+	});
+	const [isJoined, setIsJoined] = useState<boolean>(() => Twitch.ext.viewer.isLinked);
+
+	useEffect(() => {
+		const resolveViewerName = async () => {
+			if (Twitch.ext.viewer.isLinked && Twitch.ext.viewer.id) {
+				const user = await getUser(Twitch.ext.viewer.id);
+				setViewerName(user.display_name);
+				setIsJoined(true);
+			}
+		};
+
+		resolveViewerName();
+		Twitch.ext.viewer.onChanged(resolveViewerName);
+	}, []);
+
+	const handleJoin = () => {
+		Twitch.ext.actions.requestIdShare();
+		setIsJoined(true);
+	};
 
 	const {
 		quizState: { name, data },
@@ -263,6 +294,14 @@ const App = () => {
 		setSelectedAnswer(null);
 	}, [(data as { question?: Question } | undefined)?.question?.id]);
 
+	useEffect(() => {
+		if (name === StateEventName.QUESTION) setQuizStarted(true);
+	}, [name]);
+
+	if (!isJoined) {
+		return <JoinScreen onJoin={handleJoin} />;
+	}
+
 	if (name === StateEventName.QUESTION) {
 		const { question, duration } = data as { question: Question; duration: number };
 		return (
@@ -270,6 +309,7 @@ const App = () => {
 				question={question}
 				duration={duration}
 				viewerId={viewerId}
+				viewerName={viewerName}
 				selectedAnswer={selectedAnswer}
 				onAnswer={setSelectedAnswer}
 			/>
@@ -282,15 +322,21 @@ const App = () => {
 	}
 
 	if (name === StateEventName.LEADERBOARD) {
-		const { questions } = data as { questions: Question[] };
-		return <LeaderBoardView questions={questions ?? []} />;
+		const { totalQuestions } = data as { totalQuestions: number };
+		return <LeaderBoardView totalQuestions={totalQuestions} />;
 	}
 
-	return (
-		<div className="p-4 text-center text-muted-foreground text-sm">
-			{t('Waiting for the next question')}
-		</div>
-	);
+	if (!quizStarted) {
+		return (
+			<div className="p-4 text-center text-muted-foreground text-sm">
+				{t('Welcome')} <span className="font-semibold text-foreground">{viewerName}</span>
+				{', '}
+				{t('waiting for the streamer to begin the quiz')}
+			</div>
+		);
+	}
+
+	return null;
 };
 
 render(<App />);

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { StopQuizDialog } from './components/StopQuizDialog';
 import {
 	CheckCircleIcon,
 	ChevronsRightIcon,
@@ -61,7 +62,7 @@ export function QuizReady() {
 	};
 
 	const handleShowLeaderboard = async () => {
-		await broadcast({ stateName: 'LEADERBOARD', stateData: { questions: quiz?.questions } });
+		await broadcast({ stateName: 'LEADERBOARD', stateData: { totalQuestions: quiz?.questions.length } });
 		navigate(`/quiz/${quizId}/leaderboard`);
 	};
 
@@ -88,6 +89,7 @@ export function QuizReady() {
 
 	const nextQuestion = quiz.questions.find((q) => q.state !== 'finished');
 	const nextQuestionIndex = nextQuestion ? quiz.questions.indexOf(nextQuestion) : -1;
+	const hasStarted = quiz.questions.some((q) => q.state !== 'idle');
 
 	return (
 		<div className="space-y-4">
@@ -103,10 +105,10 @@ export function QuizReady() {
 						size="sm"
 						disabled={!nextQuestion}
 						onClick={() => nextQuestion && handleLaunchQuestion(nextQuestion, nextQuestionIndex)}
-						title={t('Run quiz')}
+						title={hasStarted ? t('Continue quiz') : t('Start quiz')}
 					>
 						<ChevronsRightIcon size={13} />
-						<span className="hidden sm:inline">{t('Run')}</span>
+						<span className="hidden sm:inline">{hasStarted ? t('Continue') : t('Start')}</span>
 					</Button>
 					<Button
 						size="sm"
@@ -117,10 +119,12 @@ export function QuizReady() {
 						<TrophyIcon size={13} />
 						<span className="hidden sm:inline">{t('Leaderboard')}</span>
 					</Button>
-					<Button size="sm" variant="destructive" onClick={handleStopQuiz} title={t('Stop quiz')}>
-						<SquareIcon size={13} />
-						<span className="hidden sm:inline">{t('Stop')}</span>
-					</Button>
+					<StopQuizDialog onConfirm={handleStopQuiz}>
+						<Button size="sm" variant="destructive" title={t('Stop quiz')}>
+							<SquareIcon size={13} />
+							<span className="hidden sm:inline">{t('Stop')}</span>
+						</Button>
+					</StopQuizDialog>
 				</div>
 			</div>
 

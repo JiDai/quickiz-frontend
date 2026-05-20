@@ -7,6 +7,7 @@ export type Question = {
 	answer4: string | null;
 	good_answer: number; // 0-indexed
 	state: 'running' | 'finished' | 'idle';
+	position: number;
 };
 
 export type Quiz = {
