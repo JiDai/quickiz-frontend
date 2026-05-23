@@ -1,4 +1,4 @@
-import React from 'react';
+import { ReactNode, StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
 import { Provider } from 'react-supabase';
 
@@ -6,15 +6,15 @@ import TwitchProvider from '~context/twitch';
 
 import supabase from '../supabase';
 
-const render = (node: React.ReactNode) => {
+const render = (node: ReactNode) => {
 	const app = document.getElementById('app');
 
 	return ReactDOM.createRoot(app).render(
-		<React.StrictMode>
+		<StrictMode>
 			<Provider value={supabase}>
 				<TwitchProvider>{node}</TwitchProvider>
 			</Provider>
-		</React.StrictMode>,
+		</StrictMode>,
 	);
 };
 

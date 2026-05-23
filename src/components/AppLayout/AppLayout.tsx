@@ -14,6 +14,7 @@ import {
 } from '~/components/ui/navigation-menu';
 import { Toaster } from '~/components/ui/sonner';
 import { Spinner } from '~/components/ui/spinner';
+import { useStreamer } from '~/hooks/useStreamer';
 
 type AppLayoutProps = {
 	fetching?: boolean;
@@ -27,6 +28,7 @@ export default function AppLayout({
 }: PropsWithChildren<AppLayoutProps>) {
 	const { t } = useTranslation();
 	const ut = useTwitch();
+	const { is_premium } = useStreamer();
 
 	return (
 		<div className="flex flex-col h-full">
@@ -47,6 +49,18 @@ export default function AppLayout({
 				</NavigationMenu>
 
 				<div className="flex items-center gap-1.5">
+					{is_premium && (
+						<span
+							className="text-[10px] font-bold px-1.5 py-0.5 rounded"
+							style={{
+								background: 'linear-gradient(135deg, #f59e0b, #d97706)',
+								color: '#fff',
+								letterSpacing: '0.04em',
+							}}
+						>
+							★ Premium
+						</span>
+					)}
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
 						viewBox="0 0 24 24"

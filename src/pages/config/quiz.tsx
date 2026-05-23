@@ -15,8 +15,11 @@ import { Input } from '~/components/ui/input';
 import { Spinner } from '~/components/ui/spinner';
 import { Textarea } from '~/components/ui/textarea';
 import backend from '~/lib/backend';
+import { useStreamer } from '~/hooks/useStreamer';
+import { ScoringTypeSelector } from '~/pages/config/components/ScoringTypeSelector';
 import {
 	QuizSchema,
+	ScoringType,
 	UpdateQuizRequestSchema,
 	updateQuizRequestSchema,
 } from '~/pages/config/schemas/quiz-schema';
@@ -26,6 +29,7 @@ export function Quiz() {
 	const { quizId } = useParams();
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
+	const { is_premium } = useStreamer();
 
 	const {
 		data: quiz,
@@ -74,17 +78,17 @@ export function Quiz() {
 		defaultValues: {
 			title: quiz?.title ?? '',
 			description: quiz?.description ?? '',
+			scoring_type: (quiz?.scoring_type ?? 'correct_count') as ScoringType,
 		},
 		validators: {
 			onMount: updateQuizRequestSchema,
 		},
 		onSubmit: async ({ value }) => {
-			// Do something with form data
 			updateQuiz(value);
 		},
 	});
 
-	const isActive = !!quiz?.active;
+	const isActive = quiz?.state !== 'idle';
 
 	return (
 		<AppLayout fetching={isFetching} error={error?.message}>
@@ -155,6 +159,18 @@ export function Quiz() {
 								)}
 							/>
 						</div>
+
+						<form.Field
+							name="scoring_type"
+							children={(field) => (
+								<ScoringTypeSelector
+									value={field.state.value}
+									onChange={field.handleChange}
+									isPremium={is_premium}
+									disabled={isActive}
+								/>
+							)}
+						/>
 
 						<form.Subscribe
 							selector={(state) => [state.canSubmit, state.isSubmitting]}

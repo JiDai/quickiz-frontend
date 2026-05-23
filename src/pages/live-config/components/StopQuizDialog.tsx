@@ -1,3 +1,4 @@
+import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -17,7 +18,7 @@ export function StopQuizDialog({
 	children,
 }: {
 	onConfirm: () => void;
-	children: React.ReactNode;
+	children: ReactNode;
 }) {
 	const { t } = useTranslation();
 

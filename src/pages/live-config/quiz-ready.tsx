@@ -3,12 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ResetScoresDialog } from './components/ResetScoresDialog';
 import { StopQuizDialog } from './components/StopQuizDialog';
 import {
 	CheckCircleIcon,
 	ChevronsRightIcon,
 	HomeIcon,
 	PlayIcon,
+	RotateCcwIcon,
 	SquareIcon,
 	TrophyIcon,
 } from 'lucide-react';
@@ -36,7 +38,7 @@ export function QuizReady() {
 
 	const quiz = quizzes?.find((q) => q.id === quizId);
 
-	const { counts: answerCounts } = useAnswerCounts(quiz?.questions.map((q) => q.id) ?? []);
+	const { counts: answerCounts, refetch: refetchAnswerCounts } = useAnswerCounts(quiz?.questions.map((q) => q.id) ?? []);
 
 	const { mutateAsync: launch } = useMutation({
 		mutationFn: (payload: { action: string; quizId?: string; questionId?: string; stateData: unknown }) =>
@@ -55,7 +57,7 @@ export function QuizReady() {
 			action: 'START_QUESTION',
 			quizId,
 			questionId: question.id,
-			stateData: { question, duration: timerDuration },
+			stateData: { question, duration: timerDuration, scoringType: quiz.scoring_type },
 		});
 		await queryClient.invalidateQueries({ queryKey: ['quizzes'] });
 		navigate(`/quiz/${quizId}/question/${question.id}?duration=${timerDuration}`);
@@ -76,6 +78,15 @@ export function QuizReady() {
 		await queryClient.invalidateQueries({ queryKey: ['quizzes'] });
 		navigate('/');
 	};
+
+	const { mutate: resetScores } = useMutation({
+		mutationFn: () => backend.delete(`/api/quiz/${quizId}/scores`).then((res) => res.data),
+		onSuccess: () => {
+			refetchAnswerCounts();
+			toast.success(t('Scores have been reset!'));
+		},
+		onError: () => toast.error(t('Unable to reset scores!')),
+	});
 
 	if (isLoading) {
 		return (
@@ -119,6 +130,12 @@ export function QuizReady() {
 						<TrophyIcon size={13} />
 						<span className="hidden sm:inline">{t('Leaderboard')}</span>
 					</Button>
+					<ResetScoresDialog onConfirm={() => resetScores()}>
+						<Button size="sm" variant="outline" title={t('Reset scores')}>
+							<RotateCcwIcon size={13} />
+							<span className="hidden sm:inline">{t('Reset scores')}</span>
+						</Button>
+					</ResetScoresDialog>
 					<StopQuizDialog onConfirm={handleStopQuiz}>
 						<Button size="sm" variant="destructive" title={t('Stop quiz')}>
 							<SquareIcon size={13} />

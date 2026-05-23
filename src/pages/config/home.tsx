@@ -84,7 +84,7 @@ export const Home = () => {
 								return (
 									<TableRow key={quiz.id}>
 										<TableCell className="font-medium">{quiz.title}</TableCell>
-										<TableCell>{quiz.active}</TableCell>
+										<TableCell>{quiz.state}</TableCell>
 										<TableCell>{format(quiz.created_at, 'Pp')}</TableCell>
 										<TableCell>{quiz.questions.length}</TableCell>
 										<TableCell className="text-right">

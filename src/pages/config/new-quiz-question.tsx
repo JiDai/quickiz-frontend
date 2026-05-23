@@ -37,6 +37,7 @@ export function NewQuizQuestion() {
 					answer3: data.answers?.[2]?.title,
 					answer4: data.answers?.[3]?.title,
 					goodAnswer: data.goodAnswer,
+					points: data.points ?? 1,
 				})
 				.then((res) => res.data);
 		},
@@ -56,6 +57,7 @@ export function NewQuizQuestion() {
 			answers: [{ title: '' }, { title: '' }],
 			goodAnswer: 0,
 			quizId,
+			points: 1,
 		});
 	};
 
@@ -64,6 +66,7 @@ export function NewQuizQuestion() {
 			{quiz && (
 				<QuestionForm
 					quiz={quiz}
+					scoringType={quiz.scoring_type}
 					isPending={isPending}
 					onSubmit={onSubmit}
 					defaultValues={{
@@ -71,6 +74,7 @@ export function NewQuizQuestion() {
 						answers: [{ title: '' }, { title: '' }],
 						goodAnswer: 0,
 						quizId,
+						points: 1,
 					}}
 				/>
 			)}

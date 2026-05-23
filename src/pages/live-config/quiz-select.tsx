@@ -41,13 +41,13 @@ export function QuizSelect() {
 						key={quiz.id}
 						onClick={() => navigate(`/quiz/${quiz.id}`)}
 						className={`w-full text-left rounded-lg border px-4 py-3 hover:bg-accent transition-colors flex items-center justify-between group ${
-							quiz.active ? 'border-green-500 bg-green-500/5' : 'bg-card'
+							quiz.state !== 'idle' ? 'border-green-500 bg-green-500/5' : 'bg-card'
 						}`}
 					>
 						<div>
 							<div className="flex items-center gap-2">
 								<p className="font-medium text-sm">{quiz.title}</p>
-								{quiz.active && (
+								{quiz.state !== 'idle' && (
 									<span className="inline-flex items-center gap-1 text-xs font-medium text-green-600 bg-green-500/10 border border-green-500/30 rounded-full px-2 py-0.5">
 										<span className="size-1.5 rounded-full bg-green-500 animate-pulse" />
 										{t('Live')}

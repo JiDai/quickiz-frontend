@@ -45,18 +45,38 @@ export function Leaderboard() {
 
 	const scores = useMemo(() => {
 		if (!quiz) return [];
-		const map: Record<string, { name: string; correct: number }> = {};
+		const scoringType = quiz.scoring_type ?? 'correct_count';
+		const map: Record<string, { name: string; score: number }> = {};
+
 		for (const row of answers) {
 			const question = quiz.questions.find((q) => q.id === row.question_id);
 			if (!question) continue;
 			if (!map[row.viewer_id]) {
-				map[row.viewer_id] = { name: row.viewer_name ?? row.viewer_id, correct: 0 };
+				map[row.viewer_id] = { name: row.viewer_name ?? row.viewer_id, score: 0 };
 			}
-			if (Number(row.answer) === Number(question.good_answer)) map[row.viewer_id].correct++;
+			const isCorrect = Number(row.answer) === Number(question.good_answer);
+			if (!isCorrect) continue;
+
+			if (scoringType === 'correct_count') {
+				map[row.viewer_id].score += 1;
+			} else if (scoringType === 'time_bonus') {
+				const duration = question.timer_duration ?? 30;
+				const startedAt = question.started_at ? new Date(question.started_at).getTime() : null;
+				const answeredAt = row.created_at ? new Date(row.created_at).getTime() : null;
+				if (startedAt && answeredAt) {
+					const elapsed = (answeredAt - startedAt) / 1000;
+					map[row.viewer_id].score += Math.max(0, Math.floor(duration - elapsed));
+				} else {
+					map[row.viewer_id].score += 100;
+				}
+			} else if (scoringType === 'weighted') {
+				map[row.viewer_id].score += question.points ?? 1;
+			}
 		}
+
 		return Object.entries(map)
-			.map(([viewerId, { name, correct }]) => ({ viewerId, name, correct }))
-			.sort((a, b) => b.correct - a.correct);
+			.map(([viewerId, { name, score }]) => ({ viewerId, name, score }))
+			.sort((a, b) => b.score - a.score);
 	}, [answers, quiz]);
 
 	const { mutateAsync: launch } = useMutation({
@@ -138,7 +158,9 @@ export function Leaderboard() {
 							<span className="w-6 text-center text-sm">{MEDALS[i] ?? i + 1}</span>
 							<span className="grow text-sm truncate">{s.name}</span>
 							<span className="text-sm font-bold text-green-600">
-								{s.correct}/{quiz.questions.length}
+								{quiz.scoring_type === 'correct_count'
+									? `${s.score}/${quiz.questions.length}`
+									: `${s.score} pts`}
 							</span>
 						</li>
 					))}

@@ -24,6 +24,7 @@ export const createQuestionRequestSchema = z.object({
 	),
 	goodAnswer: z.number(),
 	quizId: z.string(),
+	points: z.number().int().min(1),
 });
 export type CreateQuestionRequestSchema = z.infer<typeof createQuestionRequestSchema>;
 
@@ -41,5 +42,6 @@ export const updateQuestionRequestSchema = z.object({
 		}),
 	),
 	goodAnswer: z.number(),
+	points: z.number().int().min(1),
 });
 export type UpdateQuestionRequestSchema = z.infer<typeof updateQuestionRequestSchema>;

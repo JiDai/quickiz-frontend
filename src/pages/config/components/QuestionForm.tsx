@@ -1,14 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import { FormOptions, useForm, useStore } from '@tanstack/react-form';
+import { useForm, useStore } from '@tanstack/react-form';
 import { Plus, SendIcon, XIcon } from 'lucide-react';
 import {
 	CreateQuestionRequestSchema,
 	UpdateQuestionRequestSchema,
 	updateQuestionRequestSchema,
 } from '~pages/config/schemas/question-schema';
-import { QuizSchema } from '~pages/config/schemas/quiz-schema';
+import { QuizSchema, ScoringType } from '~pages/config/schemas/quiz-schema';
 
 import { Alert, AlertTitle } from '~/components/ui/alert';
 import { Button } from '~/components/ui/button';
@@ -19,13 +19,16 @@ import { Spinner } from '~/components/ui/spinner';
 
 type QuestionFormProps = {
 	quiz: QuizSchema;
-	onSubmit: FormOptions['onSubmit'];
+	scoringType?: ScoringType;
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	onSubmit: (props: { value: any; formApi: any }) => void | Promise<void>;
 	defaultValues: CreateQuestionRequestSchema | UpdateQuestionRequestSchema;
 	isPending: boolean;
 };
 
 export default function QuestionForm({
 	quiz,
+	scoringType,
 	onSubmit,
 	defaultValues,
 	isPending,
@@ -169,6 +172,27 @@ export default function QuestionForm({
 						);
 					}}
 				</form.Field>
+
+				{scoringType === 'weighted' && (
+					<form.Field
+						name="points"
+						children={(field) => (
+							<Label className="flex flex-col gap-2 items-start" htmlFor={field.name}>
+								{t('Points for this question')}
+								<Input
+									id={field.name}
+									name={field.name}
+									type="number"
+									min={1}
+									value={field.state.value}
+									onBlur={field.handleBlur}
+									onChange={(e) => field.handleChange(Number(e.target.value))}
+									className="w-28"
+								/>
+							</Label>
+						)}
+					/>
+				)}
 
 				<form.Field
 					name="goodAnswer"

@@ -53,6 +53,7 @@ export function QuizQuestion() {
 					answer3: data.answers?.[2]?.title,
 					answer4: data.answers?.[3]?.title,
 					goodAnswer: data.goodAnswer,
+					points: data.points ?? 1,
 				})
 				.then((res) => res.data),
 		onSuccess: () => {
@@ -78,6 +79,7 @@ export function QuizQuestion() {
 			{quiz && question && (
 				<QuestionForm
 					quiz={quiz}
+					scoringType={quiz.scoring_type}
 					onSubmit={onSubmit}
 					isPending={isPending}
 					defaultValues={{
@@ -89,6 +91,7 @@ export function QuizQuestion() {
 							...(question.answer4 ? [{ title: question.answer4 }] : []),
 						],
 						goodAnswer: question.goodAnswer || 0,
+						points: question.points ?? 1,
 					}}
 				/>
 			)}

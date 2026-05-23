@@ -1,3 +1,5 @@
+export type ScoringType = 'correct_count' | 'time_bonus' | 'weighted';
+
 export type Question = {
 	id: string;
 	title: string;
@@ -8,13 +10,19 @@ export type Question = {
 	good_answer: number; // 0-indexed
 	state: 'running' | 'finished' | 'idle';
 	position: number;
+	points: number;
+	started_at: string | null;
+	timer_duration: number | null;
 };
+
+export type QuizState = 'idle' | 'running' | 'question' | 'answer_reveal' | 'leaderboard';
 
 export type Quiz = {
 	id: string;
 	title: string;
 	description: string;
-	active: boolean;
+	state: QuizState;
+	scoring_type: ScoringType;
 	questions: Question[];
 };
 

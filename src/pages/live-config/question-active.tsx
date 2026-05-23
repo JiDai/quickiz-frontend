@@ -83,10 +83,6 @@ export function QuestionActive() {
 		};
 	}, [timerDuration]);
 
-	useEffect(() => {
-		if (timeLeft === 0) handleRevealAnswer();
-	}, [timeLeft]);
-
 	if (isLoading) {
 		return (
 			<div className="flex justify-center py-8">
@@ -110,7 +106,13 @@ export function QuestionActive() {
 					<Button size="sm" variant="ghost" onClick={handleChangeQuiz} title={t('Home')}>
 						<HomeIcon size={13} />
 					</Button>
-					<Button size="sm" onClick={handleRevealAnswer} title={t('Reveal answer')}>
+					<Button
+						size="sm"
+						onClick={handleRevealAnswer}
+						title={t('Reveal answer')}
+						variant={timeLeft === 0 ? 'default' : 'outline'}
+						className={timeLeft === 0 ? 'animate-pulse' : ''}
+					>
 						<EyeIcon size={13} />
 						<span className="hidden sm:inline">{t('Reveal')}</span>
 					</Button>
@@ -126,8 +128,17 @@ export function QuestionActive() {
 			<div className="flex items-center gap-4 rounded-lg border bg-card p-4">
 				<TimerRing timeLeft={timeLeft} total={timerDuration} />
 				<div className="grow">
-					<p className="text-xs text-muted-foreground mb-1">{t('Question active')}</p>
-					<p className="font-semibold text-sm">{question.title}</p>
+					{timeLeft === 0 ? (
+						<>
+							<p className="text-xs font-semibold text-amber-600 mb-1">⏱ {t('Timer ended — click Reveal when ready')}</p>
+							<p className="font-semibold text-sm">{question.title}</p>
+						</>
+					) : (
+						<>
+							<p className="text-xs text-muted-foreground mb-1">{t('Question active')}</p>
+							<p className="font-semibold text-sm">{question.title}</p>
+						</>
+					)}
 				</div>
 			</div>
 

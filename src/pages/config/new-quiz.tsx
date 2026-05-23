@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import {
 	CreateQuizRequestSchema,
 	QuizSchema,
+	ScoringType,
 	createQuizRequestSchema,
 } from '~pages/config/schemas/quiz-schema';
 
@@ -18,10 +19,13 @@ import { Input } from '~/components/ui/input';
 import { Spinner } from '~/components/ui/spinner';
 import { Textarea } from '~/components/ui/textarea';
 import backend from '~/lib/backend';
+import { useStreamer } from '~/hooks/useStreamer';
+import { ScoringTypeSelector } from '~/pages/config/components/ScoringTypeSelector';
 
 export function NewQuiz() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
+	const { is_premium } = useStreamer();
 	const { mutate: createQuiz, isPending: createIsPending } = useMutation<
 		unknown,
 		Error,
@@ -45,6 +49,7 @@ export function NewQuiz() {
 		defaultValues: {
 			title: '',
 			description: '',
+			scoring_type: 'correct_count' as ScoringType,
 		},
 		validators: {
 			onMount: createQuizRequestSchema,
@@ -102,6 +107,17 @@ export function NewQuiz() {
 						)}
 					/>
 				</div>
+
+				<form.Field
+					name="scoring_type"
+					children={(field) => (
+						<ScoringTypeSelector
+							value={field.state.value}
+							onChange={field.handleChange}
+							isPremium={is_premium}
+						/>
+					)}
+				/>
 
 				<form.Subscribe
 					selector={(state) => [state.canSubmit, state.isSubmitting, state.isFormValid]}

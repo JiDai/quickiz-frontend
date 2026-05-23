@@ -1,18 +1,21 @@
-import type { CSSProperties } from 'react';
-import { useEffect, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import render from '~app/render';
-import { getUser } from '~/api/twitch';
-import backend from '~/lib/backend';
 import { useTwitch } from '~context/twitch';
+
+import { getUser } from '~/api/twitch';
 import { StateEventName, useQuizUpdate } from '~/hooks/useQuizUpdate';
 import '~/i18n/lang';
+import backend from '~/lib/backend';
 import '~/styles/globals.css';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
+
+type ScoringType = 'correct_count' | 'time_bonus' | 'weighted';
 
 type Question = {
 	id: string;
@@ -22,21 +25,23 @@ type Question = {
 	answer3: string | null;
 	answer4: string | null;
 	good_answer: number;
+	points?: number;
 };
 
-type ViewerScore = { viewerId: string; name: string; correct: number };
+type ViewerScore = { viewerId: string; name: string; score: number };
+type LeaderboardResponse = { scores: ViewerScore[]; scoringType: string };
 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
 
 const LABELS = ['A', 'B', 'C', 'D'];
-const CIRCUMFERENCE = 2 * Math.PI * 30; // r=30
 
 const CARD_STYLE: CSSProperties = {
 	background: 'rgba(24, 24, 27, 0.92)',
 	backdropFilter: 'blur(20px)',
-	borderTop: '1px solid rgba(145, 70, 255, 0.2)',
+	border: '1px solid rgba(145, 70, 255, 0.2)',
+	borderRadius: '16px',
 	boxShadow: '0 -4px 32px rgba(0,0,0,0.5), 0 0 60px rgba(145,70,255,0.08)',
 };
 
@@ -133,7 +138,10 @@ function AnswerBtn({
 								border: '1px solid rgba(255,255,255,0.08)',
 								opacity: 0.28,
 							}
-						: { background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' };
+						: {
+								background: 'rgba(255,255,255,0.04)',
+								border: '1px solid rgba(255,255,255,0.08)',
+							};
 
 	const badgeStyle: CSSProperties =
 		state === 'selected'
@@ -144,8 +152,7 @@ function AnswerBtn({
 					? { background: 'rgba(240,71,71,0.3)', color: '#f04747' }
 					: { background: 'rgba(145,70,255,0.2)', color: '#9146ff' };
 
-	const textColor =
-		state === 'correct' ? '#23b464' : state === 'wrong' ? '#f04747' : '#efeff1';
+	const textColor = state === 'correct' ? '#23b464' : state === 'wrong' ? '#f04747' : '#efeff1';
 
 	return (
 		<button
@@ -162,7 +169,10 @@ function AnswerBtn({
 			</span>
 			<span
 				className="text-[12px] font-medium leading-[1.35]"
-				style={{ color: textColor, textDecoration: state === 'wrong' ? 'line-through' : undefined }}
+				style={{
+					color: textColor,
+					textDecoration: state === 'wrong' ? 'line-through' : undefined,
+				}}
 			>
 				{text}
 			</span>
@@ -170,15 +180,9 @@ function AnswerBtn({
 	);
 }
 
-function OverlayCard({
-	shimmerColor,
-	children,
-}: {
-	shimmerColor?: string;
-	children: React.ReactNode;
-}) {
+function OverlayCard({ shimmerColor, children }: { shimmerColor?: string; children: ReactNode }) {
 	return (
-		<div className="fixed inset-0 pointer-events-none flex flex-col justify-end">
+		<div className="fixed inset-0 pointer-events-none flex flex-col justify-end pb-12 px-3">
 			<div className="w-full overflow-hidden pointer-events-auto" style={CARD_STYLE}>
 				<ShimmerBar color={shimmerColor} />
 				{children}
@@ -191,50 +195,66 @@ function OverlayCard({
 // Timer Ring
 // ---------------------------------------------------------------------------
 
+const SMALL_R = 17;
+const SMALL_CIRC = 2 * Math.PI * SMALL_R;
+
 function TimerRing({ timeLeft, duration }: { timeLeft: number; duration: number }) {
+	const expired = timeLeft === 0;
 	const urgent = timeLeft <= 5;
-	const offset = CIRCUMFERENCE * Math.max(0, 1 - timeLeft / duration);
 	const color = urgent ? '#f04747' : '#9146ff';
+	const offset = SMALL_CIRC * Math.max(0, 1 - timeLeft / duration);
+
+	if (expired) {
+		return (
+			<div
+				className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center"
+				style={{
+					border: '2px solid rgba(173,173,184,0.25)',
+					background: 'rgba(173,173,184,0.07)',
+				}}
+			>
+				<span className="text-[15px]">⌛</span>
+			</div>
+		);
+	}
 
 	return (
-		<div className="flex justify-center py-4 pb-2">
-			<div className="relative w-[72px] h-[72px]">
-				<svg viewBox="0 0 72 72" width="72" height="72" style={{ transform: 'rotate(-90deg)' }}>
-					<circle
-						cx="36"
-						cy="36"
-						r="30"
-						fill="none"
-						stroke="rgba(145,70,255,0.12)"
-						strokeWidth="4"
-					/>
-					<circle
-						cx="36"
-						cy="36"
-						r="30"
-						fill="none"
-						stroke={color}
-						strokeWidth="4"
-						strokeLinecap="round"
-						strokeDasharray={CIRCUMFERENCE}
-						strokeDashoffset={offset}
-						style={{
-							filter: `drop-shadow(0 0 4px ${color}88)`,
-							transition: 'stroke-dashoffset 1s linear',
-						}}
-					/>
-				</svg>
-				<div className="absolute inset-0 flex items-center justify-center">
-					<span
-						className="text-[22px] font-black tabular-nums"
-						style={{
-							color: urgent ? '#f04747' : '#efeff1',
-							animation: urgent ? 'shake .15s ease infinite alternate' : undefined,
-						}}
-					>
-						{timeLeft}
-					</span>
-				</div>
+		<div className="relative shrink-0 w-10 h-10">
+			<svg viewBox="0 0 40 40" width="40" height="40" style={{ transform: 'rotate(-90deg)' }}>
+				<circle
+					cx="20"
+					cy="20"
+					r={SMALL_R}
+					fill="none"
+					stroke="rgba(145,70,255,0.12)"
+					strokeWidth="3"
+				/>
+				<circle
+					cx="20"
+					cy="20"
+					r={SMALL_R}
+					fill="none"
+					stroke={color}
+					strokeWidth="3"
+					strokeLinecap="round"
+					strokeDasharray={SMALL_CIRC}
+					strokeDashoffset={offset}
+					style={{
+						filter: `drop-shadow(0 0 3px ${color}88)`,
+						transition: 'stroke-dashoffset 1s linear',
+					}}
+				/>
+			</svg>
+			<div className="absolute inset-0 flex items-center justify-center">
+				<span
+					className="text-[13px] font-black tabular-nums"
+					style={{
+						color: urgent ? '#f04747' : '#efeff1',
+						animation: urgent ? 'shake .15s ease infinite alternate' : undefined,
+					}}
+				>
+					{timeLeft}
+				</span>
 			</div>
 		</div>
 	);
@@ -257,9 +277,8 @@ function QuestionView({
 	viewerId: string;
 	viewerName: string;
 	selectedAnswer: number | null;
-	onAnswer: (index: number) => void;
+	onAnswer: (index: number, timeLeft: number) => void;
 }) {
-	const { t } = useTranslation();
 	const [timeLeft, setTimeLeft] = useState(duration);
 	const answers = getAnswers(question);
 
@@ -281,7 +300,7 @@ function QuestionView({
 
 	const handleClick = async (index: number) => {
 		if (isLocked) return;
-		onAnswer(index);
+		onAnswer(index, timeLeft);
 		await backend.post('/api/quiz/answer', {
 			answer: index,
 			questionId: question.id,
@@ -290,25 +309,13 @@ function QuestionView({
 		});
 	};
 
-	const pct = (timeLeft / duration) * 100;
-
 	return (
 		<>
-			<TimerRing timeLeft={timeLeft} duration={duration} />
-			<p className="text-[14px] font-bold leading-snug px-3.5 pb-3 text-center text-[#efeff1]">
-				{question.title}
-			</p>
-			<div className="mx-3 mb-3 h-[2px] rounded-full overflow-hidden bg-white/[0.06]">
-				<div
-					className="h-full rounded-full transition-[width] duration-1000 ease-linear"
-					style={{
-						width: `${pct}%`,
-						background:
-							pct <= 20
-								? 'linear-gradient(90deg, #f04747, #ff7c7c)'
-								: 'linear-gradient(90deg, #9146ff, #00d2ff)',
-					}}
-				/>
+			<div className="flex items-center gap-3 px-3.5 pt-3 pb-2.5">
+				<p className="flex-1 text-[13px] font-bold leading-snug text-[#efeff1]">
+					{question.title}
+				</p>
+				<TimerRing timeLeft={timeLeft} duration={duration} />
 			</div>
 			<div className="grid grid-cols-2 gap-2 px-3 pb-3">
 				{answers.map((ans, i) => (
@@ -328,14 +335,6 @@ function QuestionView({
 					/>
 				))}
 			</div>
-			{selectedAnswer !== null && (
-				<p className="text-center text-[12px] font-semibold pb-3 text-[#23b464]">
-					✓ {t('Answer recorded!')}
-				</p>
-			)}
-			{timeLeft === 0 && selectedAnswer === null && (
-				<p className="text-center text-[12px] pb-3 text-[#adadb8]">{t("Time's up")}</p>
-			)}
 		</>
 	);
 }
@@ -344,56 +343,78 @@ function QuestionView({
 // Answer reveal
 // ---------------------------------------------------------------------------
 
+function ResultBadge({
+	isCorrect,
+	timeout,
+	points = 1,
+}: {
+	isCorrect: boolean;
+	timeout: boolean;
+	points?: number;
+}) {
+	if (timeout) {
+		return (
+			<div
+				className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center"
+				style={{
+					border: '2px solid rgba(173,173,184,0.25)',
+					background: 'rgba(173,173,184,0.07)',
+				}}
+			>
+				<span className="text-[15px]">⌛</span>
+			</div>
+		);
+	}
+	if (isCorrect) {
+		return (
+			<div className="shrink-0 flex items-center gap-1.5">
+				<span className="text-[11px] font-black leading-none" style={{ color: '#23b464' }}>
+					+{points} pt{points !== 1 ? 's' : ''}
+				</span>
+				<div
+					className="w-10 h-10 rounded-full flex items-center justify-center"
+					style={{
+						border: '2px solid #23b464',
+						background: 'rgba(35,180,100,0.22)',
+						boxShadow: '0 0 10px rgba(35,180,100,0.35)',
+					}}
+				>
+					<span className="text-[18px] leading-none">🎉</span>
+				</div>
+			</div>
+		);
+	}
+	return (
+		<div
+			className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center"
+			style={{ border: '2px solid rgba(240,71,71,0.4)', background: 'rgba(240,71,71,0.1)' }}
+		>
+			<span className="text-[16px]">😬</span>
+		</div>
+	);
+}
+
 function AnswerRevealView({
 	question,
 	selectedAnswer,
+	earnedPoints,
 }: {
 	question: Question;
 	selectedAnswer: number | null;
+	earnedPoints: number | null;
 }) {
-	const { t } = useTranslation();
 	const answers = getAnswers(question);
 	const isCorrect = selectedAnswer !== null && selectedAnswer === question.good_answer;
 	const timeout = selectedAnswer === null;
 
-	const banner = timeout
-		? {
-				icon: '⏱️',
-				title: t("Time's up"),
-				sub: t("You didn't answer in time"),
-				style: {
-					background: 'rgba(173,173,184,0.08)',
-					border: '1px solid rgba(173,173,184,0.2)',
-				} as CSSProperties,
-				color: '#adadb8',
-			}
-		: isCorrect
-			? {
-					icon: '🎉',
-					title: t('Correct!'),
-					sub: `+1 ${t('point')}`,
-					style: {
-						background: 'rgba(35,180,100,0.12)',
-						border: '1px solid rgba(35,180,100,0.3)',
-					} as CSSProperties,
-					color: '#23b464',
-				}
-			: {
-					icon: '😬',
-					title: t('Wrong answer'),
-					sub: `${t('The correct answer was')} ${LABELS[question.good_answer]}`,
-					style: {
-						background: 'rgba(240,71,71,0.1)',
-						border: '1px solid rgba(240,71,71,0.25)',
-					} as CSSProperties,
-					color: '#f04747',
-				};
-
 	return (
 		<>
-			<p className="text-[14px] font-bold leading-snug px-3.5 pt-3 pb-3 text-center text-[#efeff1]">
-				{question.title}
-			</p>
+			<div className="flex items-center gap-3 px-3.5 pt-3 pb-2.5">
+				<p className="flex-1 text-[13px] font-bold leading-snug text-[#efeff1]">
+					{question.title}
+				</p>
+				<ResultBadge isCorrect={isCorrect} timeout={timeout} points={earnedPoints ?? 1} />
+			</div>
 			<div className="grid grid-cols-2 gap-2 px-3 pb-3">
 				{answers.map((ans, i) => {
 					const isGood = i === question.good_answer;
@@ -408,18 +429,6 @@ function AnswerRevealView({
 						/>
 					);
 				})}
-			</div>
-			<div
-				className="mx-3 mb-3.5 px-3.5 py-2.5 rounded-[10px] flex items-center gap-2.5"
-				style={banner.style}
-			>
-				<span className="text-[22px]">{banner.icon}</span>
-				<div>
-					<p className="text-[13px] font-black" style={{ color: banner.color }}>
-						{banner.title}
-					</p>
-					<p className="text-[11px] text-[#adadb8]">{banner.sub}</p>
-				</div>
 			</div>
 		</>
 	);
@@ -490,15 +499,36 @@ function WaitingScreen({ viewerName }: { viewerName: string }) {
 }
 
 // ---------------------------------------------------------------------------
+// Late join screen
+// ---------------------------------------------------------------------------
+
+function LateJoinView() {
+	const { t } = useTranslation();
+	return (
+		<div className="px-4 py-7 flex flex-col items-center gap-2.5 text-center">
+			<span className="text-[22px]">⏳</span>
+			<p className="text-[14px] font-bold text-[#efeff1]">{t('Question in progress')}</p>
+			<p className="text-[12px] text-[#adadb8] leading-relaxed">
+				{t('You arrived mid-question. Wait for the next one to participate!')}
+			</p>
+		</div>
+	);
+}
+
+// ---------------------------------------------------------------------------
 // Leaderboard
 // ---------------------------------------------------------------------------
 
 function LeaderBoardView({ totalQuestions }: { totalQuestions: number }) {
 	const { t } = useTranslation();
 	const [scores, setScores] = useState<ViewerScore[]>([]);
+	const [scoringType, setScoringType] = useState<string>('correct_count');
 
 	useEffect(() => {
-		backend.get<ViewerScore[]>('/api/quiz/leaderboard').then(({ data }) => setScores(data));
+		backend.get<LeaderboardResponse>('/api/quiz/leaderboard').then(({ data }) => {
+			setScores(data.scores ?? []);
+			setScoringType(data.scoringType ?? 'correct_count');
+		});
 	}, []);
 
 	const medals = ['🥇', '🥈', '🥉'];
@@ -508,7 +538,9 @@ function LeaderBoardView({ totalQuestions }: { totalQuestions: number }) {
 			<div className="flex items-center justify-center gap-1.5 mb-2">
 				<span className="text-[15px]">🏆</span>
 				<h2 className="text-[13px] font-black text-[#efeff1]">{t('Leaderboard')}</h2>
-				<span className="text-[10px] text-[#adadb8] ml-1">· {totalQuestions} {t('questions')}</span>
+				<span className="text-[10px] text-[#adadb8] ml-1">
+					· {totalQuestions} {t('questions')}
+				</span>
 			</div>
 
 			{scores.length === 0 && (
@@ -531,8 +563,14 @@ function LeaderBoardView({ totalQuestions }: { totalQuestions: number }) {
 								{s.name}
 							</span>
 							<span className="text-[11px] font-black text-[#23b464] shrink-0">
-								{s.correct}
-								<span className="text-[9px] text-[#adadb8] font-medium">/{totalQuestions}</span>
+								{s.score}
+								{scoringType === 'correct_count' ? (
+									<span className="text-[9px] text-[#adadb8] font-medium">
+										/{totalQuestions}
+									</span>
+								) : (
+									<span className="text-[9px] text-[#adadb8] font-medium"> pts</span>
+								)}
 							</span>
 						</li>
 					))}
@@ -557,8 +595,14 @@ function LeaderBoardView({ totalQuestions }: { totalQuestions: number }) {
 								{s.name}
 							</span>
 							<span className="text-[10px] font-bold text-[#23b464] shrink-0">
-								{s.correct}
-								<span className="text-[9px] text-[#adadb8] font-medium">/{totalQuestions}</span>
+								{s.score}
+								{scoringType === 'correct_count' ? (
+									<span className="text-[9px] text-[#adadb8] font-medium">
+										/{totalQuestions}
+									</span>
+								) : (
+									<span className="text-[9px] text-[#adadb8] font-medium"> pts</span>
+								)}
 							</span>
 						</li>
 					))}
@@ -577,7 +621,13 @@ const App = () => {
 	const viewerId = ut.authorized?.userId ?? '';
 
 	const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
+	const [earnedPoints, setEarnedPoints] = useState<number | null>(null);
 	const [quizStarted, setQuizStarted] = useState(false);
+	// ID of the question that was already in progress when the viewer opened the overlay.
+	// Set once from the initial HTTP fetch — realtime never replays old broadcasts,
+	// so this is the only way a mid-session question can reach the viewer.
+	const lockedQuestionIdRef = useRef<string | null>(null);
+	const scoringTypeRef = useRef<ScoringType>('correct_count');
 	const [viewerName, setViewerName] = useState<string>(() => {
 		const stored = localStorage.getItem('quickiz_viewer_name');
 		if (stored) return stored;
@@ -611,10 +661,37 @@ const App = () => {
 
 	const {
 		quizState: { name, data },
+		setQuizState,
 	} = useQuizUpdate(`quickiz.${ut.authorized?.channelId}`);
 
+	// Fetch current state on mount so viewers who arrive mid-session land on the right screen
 	useEffect(() => {
-		setSelectedAnswer(null);
+		backend
+			.get<{ stateName: string; stateData: Record<string, unknown> }>('/api/quiz/state')
+			.then(({ data: state }) => {
+				if (state.stateName === 'QUESTION') {
+					const q = (state.stateData as { question?: { id: string } })?.question;
+					if (q) lockedQuestionIdRef.current = q.id;
+				}
+				if (state.stateName !== 'IDLE') {
+					setQuizState({
+						name: state.stateName as StateEventName,
+						data: state.stateData,
+						timestamp: new Date().toISOString(),
+					});
+				}
+			})
+			.catch((err) => {
+				console.error('[Quickiz] Failed to fetch initial quiz state:', err);
+			});
+	}, []);
+
+	// Only reset when a genuinely new question starts — not when transitioning to ANSWER_REVEAL
+	useEffect(() => {
+		if (name === StateEventName.QUESTION) {
+			setSelectedAnswer(null);
+			setEarnedPoints(null);
+		}
 	}, [(data as { question?: Question } | undefined)?.question?.id]);
 
 	useEffect(() => {
@@ -651,7 +728,21 @@ const App = () => {
 	}
 
 	if (name === StateEventName.QUESTION) {
-		const { question, duration } = data as { question: Question; duration: number };
+		const {
+			question,
+			duration,
+			scoringType = 'correct_count',
+		} = data as { question: Question; duration: number; scoringType?: ScoringType };
+		scoringTypeRef.current = scoringType;
+		const joinedLate = lockedQuestionIdRef.current === question.id;
+		if (joinedLate) {
+			return (
+				<OverlayCard>
+					<QuizBadge viewerName={viewerName} color="#adadb8" />
+					<LateJoinView />
+				</OverlayCard>
+			);
+		}
 		return (
 			<OverlayCard>
 				<QuizBadge viewerName={viewerName} color={accentColor} />
@@ -661,7 +752,17 @@ const App = () => {
 					viewerId={viewerId}
 					viewerName={viewerName}
 					selectedAnswer={selectedAnswer}
-					onAnswer={setSelectedAnswer}
+					onAnswer={(index, timeLeft) => {
+						setSelectedAnswer(index);
+						const st = scoringTypeRef.current;
+						if (st === 'time_bonus') {
+							setEarnedPoints(timeLeft);
+						} else if (st === 'weighted') {
+							setEarnedPoints(question.points ?? 1);
+						} else {
+							setEarnedPoints(1);
+						}
+					}}
 				/>
 			</OverlayCard>
 		);
@@ -669,10 +770,24 @@ const App = () => {
 
 	if (name === StateEventName.ANSWER_REVEAL) {
 		const { question } = data as { question: Question };
+		const joinedLate = lockedQuestionIdRef.current === question.id;
+		if (joinedLate) {
+			// Viewer missed this question — don't show the reveal, just keep waiting
+			return (
+				<OverlayCard>
+					<QuizBadge viewerName={viewerName} color="#adadb8" />
+					<LateJoinView />
+				</OverlayCard>
+			);
+		}
 		return (
 			<OverlayCard shimmerColor={shimmerColor}>
 				<QuizBadge viewerName={viewerName} color={accentColor} />
-				<AnswerRevealView question={question} selectedAnswer={selectedAnswer} />
+				<AnswerRevealView
+					question={question}
+					selectedAnswer={selectedAnswer}
+					earnedPoints={earnedPoints}
+				/>
 			</OverlayCard>
 		);
 	}
