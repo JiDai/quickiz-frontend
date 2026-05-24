@@ -45,9 +45,8 @@ export function Quiz() {
 		Error,
 		UpdateQuizRequestSchema
 	>({
-		mutationFn: async (data) => {
-			return await backend.patch(`/api/quiz/${quizId}`, data).then((res) => res.data);
-		},
+		mutationFn: async (data) =>
+			await backend.patch(`/api/quiz/${quizId}`, data).then((res) => res.data),
 		onSuccess: async () => {
 			toast.success('Quiz has been updated !');
 			await queryClient.invalidateQueries({ queryKey: [`/api/quiz/`, quizId] });
@@ -59,11 +58,8 @@ export function Quiz() {
 	});
 
 	const { mutate: deleteQuestion } = useMutation<unknown, Error, DeleteSchema>({
-		mutationFn: async (data) => {
-			return await backend
-				.delete(`/api/quiz/${quizId}/question/${data.id}`)
-				.then((res) => res.data);
-		},
+		mutationFn: async (data) =>
+			await backend.delete(`/api/quiz/${quizId}/question/${data.id}`).then((res) => res.data),
 		onSuccess: async () => {
 			toast.success('Question has been deleted !');
 			await queryClient.invalidateQueries({ queryKey: [`/api/quiz/${quizId}/`] });
@@ -175,7 +171,11 @@ export function Quiz() {
 						<form.Subscribe
 							selector={(state) => [state.canSubmit, state.isSubmitting]}
 							children={([canSubmit, isSubmitting]) => (
-								<Button size="lg" type="submit" disabled={isActive || !canSubmit || isUpdatePending}>
+								<Button
+									size="lg"
+									type="submit"
+									disabled={isActive || !canSubmit || isUpdatePending}
+								>
 									{isSubmitting || isUpdatePending ? <Spinner /> : <SendIcon />}{' '}
 									{t('Submit')}
 								</Button>

@@ -299,7 +299,9 @@ function QuestionView({
 	const isLocked = selectedAnswer !== null || timeLeft === 0;
 
 	const handleClick = async (index: number) => {
-		if (isLocked) return;
+		if (isLocked) {
+			return;
+		}
 		onAnswer(index, timeLeft);
 		await backend.post('/api/quiz/answer', {
 			answer: index,
@@ -630,7 +632,9 @@ const App = () => {
 	const scoringTypeRef = useRef<ScoringType>('correct_count');
 	const [viewerName, setViewerName] = useState<string>(() => {
 		const stored = localStorage.getItem('quickiz_viewer_name');
-		if (stored) return stored;
+		if (stored) {
+			return stored;
+		}
 		const generated = `Viewer-${crypto.randomUUID().slice(0, 6)}`;
 		localStorage.setItem('quickiz_viewer_name', generated);
 		return generated;
@@ -671,7 +675,9 @@ const App = () => {
 			.then(({ data: state }) => {
 				if (state.stateName === 'QUESTION') {
 					const q = (state.stateData as { question?: { id: string } })?.question;
-					if (q) lockedQuestionIdRef.current = q.id;
+					if (q) {
+						lockedQuestionIdRef.current = q.id;
+					}
 				}
 				if (state.stateName !== 'IDLE') {
 					setQuizState({
@@ -695,7 +701,9 @@ const App = () => {
 	}, [(data as { question?: Question } | undefined)?.question?.id]);
 
 	useEffect(() => {
-		if (name === StateEventName.QUESTION) setQuizStarted(true);
+		if (name === StateEventName.QUESTION) {
+			setQuizStarted(true);
+		}
 	}, [name]);
 
 	// Derive accent color and shimmer from current state

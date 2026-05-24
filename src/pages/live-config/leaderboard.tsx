@@ -44,18 +44,24 @@ export function Leaderboard() {
 	});
 
 	const scores = useMemo(() => {
-		if (!quiz) return [];
+		if (!quiz) {
+			return [];
+		}
 		const scoringType = quiz.scoring_type ?? 'correct_count';
 		const map: Record<string, { name: string; score: number }> = {};
 
 		for (const row of answers) {
 			const question = quiz.questions.find((q) => q.id === row.question_id);
-			if (!question) continue;
+			if (!question) {
+				continue;
+			}
 			if (!map[row.viewer_id]) {
 				map[row.viewer_id] = { name: row.viewer_name ?? row.viewer_id, score: 0 };
 			}
 			const isCorrect = Number(row.answer) === Number(question.good_answer);
-			if (!isCorrect) continue;
+			if (!isCorrect) {
+				continue;
+			}
 
 			if (scoringType === 'correct_count') {
 				map[row.viewer_id].score += 1;
@@ -115,7 +121,9 @@ export function Leaderboard() {
 		);
 	}
 
-	if (!quiz) return null;
+	if (!quiz) {
+		return null;
+	}
 
 	return (
 		<div className="space-y-4">
@@ -127,7 +135,12 @@ export function Leaderboard() {
 					<Button size="sm" variant="ghost" onClick={handleChangeQuiz} title={t('Home')}>
 						<HomeIcon size={13} />
 					</Button>
-					<Button size="sm" variant="outline" onClick={handleBackToQuiz} title={t('Back to quiz')}>
+					<Button
+						size="sm"
+						variant="outline"
+						onClick={handleBackToQuiz}
+						title={t('Back to quiz')}
+					>
 						<RotateCcwIcon size={13} />
 						<span className="hidden sm:inline">{t('Back to quiz')}</span>
 					</Button>
@@ -146,7 +159,9 @@ export function Leaderboard() {
 				</h2>
 
 				{scores.length === 0 && (
-					<p className="text-sm text-muted-foreground text-center py-4">{t('No answers yet')}</p>
+					<p className="text-sm text-muted-foreground text-center py-4">
+						{t('No answers yet')}
+					</p>
 				)}
 
 				<ol className="space-y-2">

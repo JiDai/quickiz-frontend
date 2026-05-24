@@ -1,11 +1,14 @@
 {
 	"name": "twitch-extensions-boilerplate",
-	"description": "A boilerplate for Twitch Extensions",
 	"version": "0.0.1",
+	"private": true,
+	"description": "A boilerplate for Twitch Extensions",
 	"type": "module",
 	"scripts": {
 		"dev": "vite",
-		"build": "vite build"
+		"build": "vite build",
+		"lint": "oxlint --fix",
+		"format": "oxfmt --write"
 	},
 	"dependencies": {
 		"@emotion/react": "11.13.0",
@@ -55,7 +58,11 @@
 		"@types/react-dom": "18.3.0",
 		"@vitejs/plugin-react": "4.3.1",
 		"eol": "0.10.0",
+		"eslint": "10.4.0",
+		"globals": "17.6.0",
 		"i18next-scanner": "4.6.0",
+		"oxfmt": "0.51.0",
+		"oxlint": "1.66.0",
 		"typescript": "5.5.4",
 		"vinyl": "3.0.1",
 		"vite": "6.3.4",
@@ -63,6 +70,5 @@
 		"vite-plugin-zip-pack": "1.2.4",
 		"vite-tsconfig-paths": "5.1.4"
 	},
-	"private": true,
 	"packageManager": "pnpm@9.15.1+sha512.1acb565e6193efbebda772702950469150cf12bcc764262e7587e71d19dc98a423dff9536e57ea44c49bdf790ff694e83c27be5faa23d67e0c033b583be4bfcf"
 }

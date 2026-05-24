@@ -39,9 +39,8 @@ export const Home = () => {
 	});
 
 	const { mutate: deleteQuiz } = useMutation<unknown, Error, DeleteSchema>({
-		mutationFn: async (data) => {
-			return await backend.delete(`/api/quiz/${data.id}`).then((res) => res.data);
-		},
+		mutationFn: async (data) =>
+			await backend.delete(`/api/quiz/${data.id}`).then((res) => res.data),
 		onSuccess: async () => {
 			toast.success('Quiz has been deleted !');
 			await queryClient.invalidateQueries({ queryKey: ['quiz'] });
@@ -80,45 +79,43 @@ export const Home = () => {
 						</TableHeader>
 
 						<TableBody>
-							{quizzes.map((quiz) => {
-								return (
-									<TableRow key={quiz.id}>
-										<TableCell className="font-medium">{quiz.title}</TableCell>
-										<TableCell>{quiz.state}</TableCell>
-										<TableCell>{format(quiz.created_at, 'Pp')}</TableCell>
-										<TableCell>{quiz.questions.length}</TableCell>
-										<TableCell className="text-right">
-											<div className="flex gap-2 justify-end items-center">
-												<Button
-													onClick={() => {
-														navigate('/quiz/' + quiz.id);
-													}}
-													className="self-end"
-												>
-													<PencilIcon /> {t('Edit')}
-												</Button>
-												<Button
-													onClick={() => {
-														navigate(`/quiz/${quiz.id}/new-question`);
-													}}
-													className="self-end"
-												>
-													<PlusIcon /> {t('Add question')}
-												</Button>
-												<Button
-													variant="destructive"
-													onClick={() => {
-														deleteQuiz({ id: quiz.id });
-													}}
-													className="self-end"
-												>
-													<TrashIcon /> {t('Delete quiz')}
-												</Button>
-											</div>
-										</TableCell>
-									</TableRow>
-								);
-							})}
+							{quizzes.map((quiz) => (
+								<TableRow key={quiz.id}>
+									<TableCell className="font-medium">{quiz.title}</TableCell>
+									<TableCell>{quiz.state}</TableCell>
+									<TableCell>{format(quiz.created_at, 'Pp')}</TableCell>
+									<TableCell>{quiz.questions.length}</TableCell>
+									<TableCell className="text-right">
+										<div className="flex gap-2 justify-end items-center">
+											<Button
+												onClick={() => {
+													navigate('/quiz/' + quiz.id);
+												}}
+												className="self-end"
+											>
+												<PencilIcon /> {t('Edit')}
+											</Button>
+											<Button
+												onClick={() => {
+													navigate(`/quiz/${quiz.id}/new-question`);
+												}}
+												className="self-end"
+											>
+												<PlusIcon /> {t('Add question')}
+											</Button>
+											<Button
+												variant="destructive"
+												onClick={() => {
+													deleteQuiz({ id: quiz.id });
+												}}
+												className="self-end"
+											>
+												<TrashIcon /> {t('Delete quiz')}
+											</Button>
+										</div>
+									</TableCell>
+								</TableRow>
+							))}
 						</TableBody>
 					</Table>
 				)}

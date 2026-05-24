@@ -12,12 +12,16 @@ export function useAnswerCounts(questionIds: string[]): Result {
 	const questionIdsKey = questionIds.join(',');
 
 	const fetchCounts = async (ids: string[]) => {
-		if (!ids.length) return;
+		if (!ids.length) {
+			return;
+		}
 		const { data } = await supabase
 			.from('viewer_answer')
 			.select('question_id')
 			.in('question_id', ids);
-		if (!data) return;
+		if (!data) {
+			return;
+		}
 		const result: Record<string, number> = {};
 		for (const row of data) {
 			result[row.question_id] = (result[row.question_id] ?? 0) + 1;
@@ -29,7 +33,9 @@ export function useAnswerCounts(questionIds: string[]): Result {
 	questionIdsRef.current = questionIds;
 
 	useEffect(() => {
-		if (!questionIds.length) return;
+		if (!questionIds.length) {
+			return;
+		}
 
 		setCounts({});
 		fetchCounts(questionIds);

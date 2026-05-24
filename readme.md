@@ -4,28 +4,28 @@
 
 ## Features
 
--  [x] React
--  [x] TypeScript
--  [x] Vite.js
--  [x] HTTPS
--  [x] Packaging (zip)
+- [x] React
+- [x] TypeScript
+- [x] Vite.js
+- [x] HTTPS
+- [x] Packaging (zip)
 
 ## Getting Started
 
--  Clone this repository
+- Clone this repository
 
 ```bash
 git clone https://github.com/meslzy/twitch-extensions-boilerplate.git my-extension
 ```
 
--  Install dependencies
+- Install dependencies
 
 ```bash
 cd my-extension
 npm install
 ```
 
--  Start development server
+- Start development server
 
 ```bash
 npm run dev

@@ -25,19 +25,17 @@ export function QuizQuestion() {
 					backend.get(`/api/quiz/${quizId}/question/${questionId}`).then((res) => res.data),
 			},
 		],
-		combine: (results) => {
-			return {
-				data: {
-					quiz: results[0].data,
-					question: results[1].data,
-				},
-				pending: results.some((result) => result.isPending),
-				error: results.some((result) => result.error),
-			};
-		},
+		combine: (results) => ({
+			data: {
+				quiz: results[0].data,
+				question: results[1].data,
+			},
+			pending: results.some((result) => result.isPending),
+			error: results.some((result) => result.error),
+		}),
 	});
-	const question = queries.data.question;
-	const quiz = queries.data.quiz;
+	const { question } = queries.data;
+	const { quiz } = queries.data;
 
 	const { mutateAsync: updateQuestion, isPending } = useMutation<
 		unknown,

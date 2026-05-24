@@ -3,8 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ResetScoresDialog } from './components/ResetScoresDialog';
-import { StopQuizDialog } from './components/StopQuizDialog';
 import {
 	CheckCircleIcon,
 	ChevronsRightIcon,
@@ -21,6 +19,8 @@ import { Spinner } from '~/components/ui/spinner';
 import { useAnswerCounts } from '~/hooks/useAnswerCounts';
 import backend from '~/lib/backend';
 
+import { ResetScoresDialog } from './components/ResetScoresDialog';
+import { StopQuizDialog } from './components/StopQuizDialog';
 import { TIMER_OPTIONS } from './types';
 import type { Question, Quiz } from './types';
 
@@ -38,11 +38,17 @@ export function QuizReady() {
 
 	const quiz = quizzes?.find((q) => q.id === quizId);
 
-	const { counts: answerCounts, refetch: refetchAnswerCounts } = useAnswerCounts(quiz?.questions.map((q) => q.id) ?? []);
+	const { counts: answerCounts, refetch: refetchAnswerCounts } = useAnswerCounts(
+		quiz?.questions.map((q) => q.id) ?? [],
+	);
 
 	const { mutateAsync: launch } = useMutation({
-		mutationFn: (payload: { action: string; quizId?: string; questionId?: string; stateData: unknown }) =>
-			backend.post('/api/quiz/session', payload).then((res) => res.data),
+		mutationFn: (payload: {
+			action: string;
+			quizId?: string;
+			questionId?: string;
+			stateData: unknown;
+		}) => backend.post('/api/quiz/session', payload).then((res) => res.data),
 		onError: () => toast.error('Action failed'),
 	});
 
@@ -52,7 +58,7 @@ export function QuizReady() {
 		onError: () => toast.error('Broadcast failed'),
 	});
 
-	const handleLaunchQuestion = async (question: Question, index: number) => {
+	const handleLaunchQuestion = async (question: Question) => {
 		await launch({
 			action: 'START_QUESTION',
 			quizId,
@@ -64,7 +70,10 @@ export function QuizReady() {
 	};
 
 	const handleShowLeaderboard = async () => {
-		await broadcast({ stateName: 'LEADERBOARD', stateData: { totalQuestions: quiz?.questions.length } });
+		await broadcast({
+			stateName: 'LEADERBOARD',
+			stateData: { totalQuestions: quiz?.questions.length },
+		});
 		navigate(`/quiz/${quizId}/leaderboard`);
 	};
 
@@ -96,10 +105,11 @@ export function QuizReady() {
 		);
 	}
 
-	if (!quiz) return null;
+	if (!quiz) {
+		return null;
+	}
 
 	const nextQuestion = quiz.questions.find((q) => q.state !== 'finished');
-	const nextQuestionIndex = nextQuestion ? quiz.questions.indexOf(nextQuestion) : -1;
 	const hasStarted = quiz.questions.some((q) => q.state !== 'idle');
 
 	return (
@@ -115,11 +125,13 @@ export function QuizReady() {
 					<Button
 						size="sm"
 						disabled={!nextQuestion}
-						onClick={() => nextQuestion && handleLaunchQuestion(nextQuestion, nextQuestionIndex)}
+						onClick={() => nextQuestion && handleLaunchQuestion(nextQuestion)}
 						title={hasStarted ? t('Continue quiz') : t('Start quiz')}
 					>
 						<ChevronsRightIcon size={13} />
-						<span className="hidden sm:inline">{hasStarted ? t('Continue') : t('Start')}</span>
+						<span className="hidden sm:inline">
+							{hasStarted ? t('Continue') : t('Start')}
+						</span>
 					</Button>
 					<Button
 						size="sm"
@@ -210,7 +222,7 @@ export function QuizReady() {
 							<Button
 								size="sm"
 								disabled={question.state === 'finished'}
-								onClick={() => handleLaunchQuestion(question, index)}
+								onClick={() => handleLaunchQuestion(question)}
 							>
 								<PlayIcon size={12} /> {t('Launch')}
 							</Button>

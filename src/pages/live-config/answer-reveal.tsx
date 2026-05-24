@@ -33,8 +33,12 @@ export function AnswerReveal() {
 	const nextQuestion = quiz?.questions[questionIndex + 1];
 
 	const { mutateAsync: launch } = useMutation({
-		mutationFn: (payload: { action: string; quizId?: string; questionId?: string; stateData: unknown }) =>
-			backend.post('/api/quiz/session', payload).then((res) => res.data),
+		mutationFn: (payload: {
+			action: string;
+			quizId?: string;
+			questionId?: string;
+			stateData: unknown;
+		}) => backend.post('/api/quiz/session', payload).then((res) => res.data),
 		onError: () => toast.error('Action failed'),
 	});
 
@@ -45,7 +49,9 @@ export function AnswerReveal() {
 	});
 
 	const handleNextQuestion = async () => {
-		if (!nextQuestion) return;
+		if (!nextQuestion) {
+			return;
+		}
 		await launch({
 			action: 'START_QUESTION',
 			quizId,
@@ -57,7 +63,10 @@ export function AnswerReveal() {
 	};
 
 	const handleShowLeaderboard = async () => {
-		await broadcast({ stateName: 'LEADERBOARD', stateData: { totalQuestions: quiz?.questions.length } });
+		await broadcast({
+			stateName: 'LEADERBOARD',
+			stateData: { totalQuestions: quiz?.questions.length },
+		});
 		navigate(`/quiz/${quizId}/leaderboard`);
 	};
 
@@ -85,7 +94,9 @@ export function AnswerReveal() {
 		);
 	}
 
-	if (!quiz || !question) return null;
+	if (!quiz || !question) {
+		return null;
+	}
 
 	return (
 		<div className="space-y-4">
@@ -106,7 +117,12 @@ export function AnswerReveal() {
 							<span className="hidden sm:inline">{t('Next')}</span>
 						</Button>
 					)}
-					<Button size="sm" variant="outline" onClick={handleBackToQuiz} title={t('Back to quiz')}>
+					<Button
+						size="sm"
+						variant="outline"
+						onClick={handleBackToQuiz}
+						title={t('Back to quiz')}
+					>
 						<RotateCcwIcon size={13} />
 						<span className="hidden sm:inline">{t('Back')}</span>
 					</Button>

@@ -36,8 +36,12 @@ export function QuestionActive() {
 	const questionIndex = quiz?.questions.findIndex((q) => q.id === questionId) ?? 0;
 
 	const { mutateAsync: launch } = useMutation({
-		mutationFn: (payload: { action: string; questionId?: string; quizId?: string; stateData: unknown }) =>
-			backend.post('/api/quiz/session', payload).then((res) => res.data),
+		mutationFn: (payload: {
+			action: string;
+			questionId?: string;
+			quizId?: string;
+			stateData: unknown;
+		}) => backend.post('/api/quiz/session', payload).then((res) => res.data),
 		onError: () => toast.error('Action failed'),
 	});
 
@@ -48,20 +52,26 @@ export function QuestionActive() {
 	});
 
 	const handleRevealAnswer = async () => {
-		if (timerRef.current) clearInterval(timerRef.current);
+		if (timerRef.current) {
+			clearInterval(timerRef.current);
+		}
 		await launch({ action: 'FINISH_QUESTION', questionId, stateData: { question } });
 		await queryClient.invalidateQueries({ queryKey: ['quizzes'] });
 		navigate(`/quiz/${quizId}/question/${questionId}/reveal`);
 	};
 
 	const handleChangeQuiz = async () => {
-		if (timerRef.current) clearInterval(timerRef.current);
+		if (timerRef.current) {
+			clearInterval(timerRef.current);
+		}
 		await broadcast({ stateName: 'IDLE', stateData: {} });
 		navigate('/');
 	};
 
 	const handleStopQuiz = async () => {
-		if (timerRef.current) clearInterval(timerRef.current);
+		if (timerRef.current) {
+			clearInterval(timerRef.current);
+		}
 		await launch({ action: 'STOP_QUIZ', quizId, stateData: {} });
 		await queryClient.invalidateQueries({ queryKey: ['quizzes'] });
 		navigate('/');
@@ -79,7 +89,9 @@ export function QuestionActive() {
 			});
 		}, 1000);
 		return () => {
-			if (timerRef.current) clearInterval(timerRef.current);
+			if (timerRef.current) {
+				clearInterval(timerRef.current);
+			}
 		};
 	}, [timerDuration]);
 
@@ -91,7 +103,9 @@ export function QuestionActive() {
 		);
 	}
 
-	if (!quiz || !question) return null;
+	if (!quiz || !question) {
+		return null;
+	}
 
 	return (
 		<div className="space-y-4">
@@ -130,7 +144,9 @@ export function QuestionActive() {
 				<div className="grow">
 					{timeLeft === 0 ? (
 						<>
-							<p className="text-xs font-semibold text-amber-600 mb-1">⏱ {t('Timer ended — click Reveal when ready')}</p>
+							<p className="text-xs font-semibold text-amber-600 mb-1">
+								⏱ {t('Timer ended — click Reveal when ready')}
+							</p>
 							<p className="font-semibold text-sm">{question.title}</p>
 						</>
 					) : (

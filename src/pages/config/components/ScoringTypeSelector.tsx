@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 
-import * as stream from 'node:stream';
 import { LockIcon } from 'lucide-react';
 
 import { Label } from '~/components/ui/label';

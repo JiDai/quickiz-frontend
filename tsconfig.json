@@ -16,8 +16,9 @@
 			"~pages/*": ["./pages/*"]
 		},
 		"allowSyntheticDefaultImports": true,
-		"esModuleInterop": true
+		"esModuleInterop": true,
+		"skipLibCheck": true
 	},
 	"include": ["src"],
-	"exclude": ["dist"]
+	"exclude": ["dist", "node_modules"]
 }

@@ -27,8 +27,8 @@ export function NewQuizQuestion() {
 		Error,
 		CreateQuestionRequestSchema
 	>({
-		mutationFn: (data) => {
-			return backend
+		mutationFn: (data) =>
+			backend
 				.post(`/api/quiz/${quizId}/question`, {
 					quizId: quizId,
 					title: data.title,
@@ -39,8 +39,7 @@ export function NewQuizQuestion() {
 					goodAnswer: data.goodAnswer,
 					points: data.points ?? 1,
 				})
-				.then((res) => res.data);
-		},
+				.then((res) => res.data),
 		onSuccess: () => {
 			toast.success('Question has been created.');
 		},

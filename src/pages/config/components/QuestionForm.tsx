@@ -20,7 +20,6 @@ import { Spinner } from '~/components/ui/spinner';
 type QuestionFormProps = {
 	quiz: QuizSchema;
 	scoringType?: ScoringType;
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	onSubmit: (props: { value: any; formApi: any }) => void | Promise<void>;
 	defaultValues: CreateQuestionRequestSchema | UpdateQuestionRequestSchema;
 	isPending: boolean;
@@ -68,109 +67,98 @@ export default function QuestionForm({
 			<div className="space-y-4">
 				<form.Field
 					name="title"
-					children={(field) => {
-						return (
-							<>
-								<Label className="flex flex-col gap-2 items-start" htmlFor={field.name}>
-									{t('Question title')}
+					children={(field) => (
+						<>
+							<Label className="flex flex-col gap-2 items-start" htmlFor={field.name}>
+								{t('Question title')}
 
-									<Input
-										id={field.name}
-										name={field.name}
-										value={field.state.value}
-										onBlur={field.handleBlur}
-										onChange={(e) => field.handleChange(e.target.value)}
-									/>
+								<Input
+									id={field.name}
+									name={field.name}
+									value={field.state.value}
+									onBlur={field.handleBlur}
+									onChange={(e) => field.handleChange(e.target.value)}
+								/>
 
-									{!field.state.meta.isValid &&
-										(field.state.meta.isTouched || form.state.isSubmitted) && (
-											<Alert variant="destructive" layout="inline">
-												<AlertTitle>
-													{field.state.meta.errors
-														.map((e: Error) => e.message)
-														.join(', ')}
-												</AlertTitle>
-											</Alert>
-										)}
-								</Label>
-							</>
-						);
-					}}
+								{!field.state.meta.isValid &&
+									(field.state.meta.isTouched || form.state.isSubmitted) && (
+										<Alert variant="destructive" layout="inline">
+											<AlertTitle>
+												{field.state.meta.errors
+													.map((e: Error) => e.message)
+													.join(', ')}
+											</AlertTitle>
+										</Alert>
+									)}
+							</Label>
+						</>
+					)}
 				/>
 
 				<form.Field name="answers" mode="array">
-					{(field) => {
-						return (
-							<div>
-								<div className="mb-4">
-									<h2 className="text-lg mb-2">{t('Choose answers to this question')}</h2>
+					{(field) => (
+						<div>
+							<div className="mb-4">
+								<h2 className="text-lg mb-2">{t('Choose answers to this question')}</h2>
 
-									{field.state.value.map((_, i) => {
-										return (
-											<form.Field key={`Field-${i}`} name={`answers[${i}].title`}>
-												{(subField) => {
-													return (
-														<div className="flex items-end mb-6 gap-2">
-															<Label className="grow flex flex-col justify-stretch gap-2 items-stretch">
-																<div>{t('Answer no {{i}}', { i: i + 1 })}</div>
+								{field.state.value.map((_, i) => (
+									<form.Field key={`Field-${i}`} name={`answers[${i}].title`}>
+										{(subField) => (
+											<div className="flex items-end mb-6 gap-2">
+												<Label className="grow flex flex-col justify-stretch gap-2 items-stretch">
+													<div>{t('Answer no {{i}}', { i: i + 1 })}</div>
 
-																<div className="flex grow items-center gap-4">
-																	<Input
-																		value={subField.state.value}
-																		onChange={(e) =>
-																			subField.handleChange(e.target.value)
-																		}
-																	/>
-																	<Button
-																		variant="destructive"
-																		type="button"
-																		disabled={field.state.value.length < 3}
-																		className={
-																			field.state.value.length < 3 &&
-																			'cursor-not-allowed'
-																		}
-																		onClick={() => {
-																			field.removeValue(i);
-																		}}
-																	>
-																		<XIcon />
-																		{t('Remove answer')}
-																	</Button>
-																</div>
+													<div className="flex grow items-center gap-4">
+														<Input
+															value={subField.state.value}
+															onChange={(e) => subField.handleChange(e.target.value)}
+														/>
+														<Button
+															variant="destructive"
+															type="button"
+															disabled={field.state.value.length < 3}
+															className={
+																field.state.value.length < 3 && 'cursor-not-allowed'
+															}
+															onClick={() => {
+																field.removeValue(i);
+															}}
+														>
+															<XIcon />
+															{t('Remove answer')}
+														</Button>
+													</div>
 
-																{!subField.state.meta.isValid &&
-																	(subField.state.meta.isTouched ||
-																		form.state.isSubmitted) && (
-																		<Alert variant="destructive" layout="inline">
-																			<AlertTitle>
-																				{subField.state.meta.errors
-																					.map((e: Error) => e.message)
-																					.join(', ')}
-																			</AlertTitle>
-																		</Alert>
-																	)}
-															</Label>
-														</div>
-													);
-												}}
-											</form.Field>
-										);
-									})}
-								</div>
-
-								<div className="flex justify-end">
-									<Button
-										onClick={() => field.pushValue({ title: '' })}
-										type="button"
-										variant="outline"
-										disabled={field.state.value.length > 3}
-									>
-										<Plus /> {t('Add new answer')}
-									</Button>
-								</div>
+													{!subField.state.meta.isValid &&
+														(subField.state.meta.isTouched ||
+															form.state.isSubmitted) && (
+															<Alert variant="destructive" layout="inline">
+																<AlertTitle>
+																	{subField.state.meta.errors
+																		.map((e: Error) => e.message)
+																		.join(', ')}
+																</AlertTitle>
+															</Alert>
+														)}
+												</Label>
+											</div>
+										)}
+									</form.Field>
+								))}
 							</div>
-						);
-					}}
+
+							<div className="flex justify-end">
+								<Button
+									onClick={() => field.pushValue({ title: '' })}
+									type="button"
+									variant="outline"
+									disabled={field.state.value.length > 3}
+								>
+									<Plus /> {t('Add new answer')}
+								</Button>
+							</div>
+						</div>
+					)}
 				</form.Field>
 
 				{scoringType === 'weighted' && (
@@ -206,21 +194,19 @@ export default function QuestionForm({
 									value={String(field.state.value)}
 									onValueChange={(value: string) => field.handleChange(Number(value))}
 								>
-									{answers.map((answer, index) => {
-										return (
-											<div key={`Answer-${index}`} className="flex items-center gap-3">
-												<RadioGroupItem value={String(index)} id={`answer-${index}`} />
-												<Label htmlFor={`answer-${index}`}>
-													{t('Answer no {{i}}:', { i: index + 1 })}{' '}
-													{answer.title ? (
-														<span className="font-bold">{answer.title}</span>
-													) : (
-														<span className="italic">{t('Not specified')} </span>
-													)}
-												</Label>
-											</div>
-										);
-									})}
+									{answers.map((answer, index) => (
+										<div key={`Answer-${index}`} className="flex items-center gap-3">
+											<RadioGroupItem value={String(index)} id={`answer-${index}`} />
+											<Label htmlFor={`answer-${index}`}>
+												{t('Answer no {{i}}:', { i: index + 1 })}{' '}
+												{answer.title ? (
+													<span className="font-bold">{answer.title}</span>
+												) : (
+													<span className="italic">{t('Not specified')} </span>
+												)}
+											</Label>
+										</div>
+									))}
 								</RadioGroup>
 							</Label>
 						</>

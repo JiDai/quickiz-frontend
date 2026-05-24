@@ -45,6 +45,7 @@ async function flush(done) {
 				const namespaceKeys = flattenObjectKeys(obj);
 				const resContentKeys = flattenObjectKeys(resContent);
 				const unusedKeys = _.differenceWith(resContentKeys, namespaceKeys, _.isEqual);
+				// oxlint-disable-next-line max-depth
 				for (const key of unusedKeys) {
 					_.unset(resContent, key);
 				}
@@ -131,7 +132,7 @@ module.exports = {
 		},
 	},
 	transform: function customTransform(file, enc, done) {
-		const parser = this.parser;
+		const { parser } = this;
 		const content = fs.readFileSync(file.path, enc);
 		let count = 0;
 
@@ -155,6 +156,6 @@ module.exports = {
 	flush,
 };
 
-async function translateText(inputLang, outputLang, text) {
+async function translateText(_inputLang: string, _outputLang: string, _text: string) {
 	return '__STRING_NOT_TRANSLATED__';
 }
