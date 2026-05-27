@@ -1,4 +1,7 @@
 {
+	"Timer (seconds)": "Timer (secondes)",
+	"Waiting for next question": "En attente de la prochaine question",
+	"You missed this question. Get ready for the next one!": "Vous avez manqué cette question. Préparez-vous pour la suivante !",
 	"Add new answer": "Ajouter une réponse",
 	"Waiting for the next question": "En attente de la prochaine question",
 	"Scoring type": "Type de scoring",
@@ -18,5 +21,7 @@
 	"Cancel": "Annuler",
 	"Reset": "Réinitialiser",
 	"Scores have been reset!": "Les scores ont été réinitialisés !",
-	"Unable to reset scores!": "Impossible de réinitialiser les scores !"
+	"Unable to reset scores!": "Impossible de réinitialiser les scores !",
+	"Session in progress": "Session en cours",
+	"Resume": "Reprendre"
 }

@@ -75,6 +75,7 @@ export function Quiz() {
 			title: quiz?.title ?? '',
 			description: quiz?.description ?? '',
 			scoring_type: (quiz?.scoring_type ?? 'correct_count') as ScoringType,
+			timer_duration: quiz?.timer_duration ?? 30,
 		},
 		validators: {
 			onMount: updateQuizRequestSchema,
@@ -167,6 +168,27 @@ export function Quiz() {
 								/>
 							)}
 						/>
+
+						<div>
+							<form.Field
+								name="timer_duration"
+								children={(field) => (
+									<>
+										<label htmlFor={field.name}>{t('Timer (seconds)')}</label>
+										<Input
+											id={field.name}
+											name={field.name}
+											type="number"
+											min={1}
+											value={field.state.value}
+											onBlur={field.handleBlur}
+											onChange={(e) => field.handleChange(Number(e.target.value))}
+											disabled={isActive}
+										/>
+									</>
+								)}
+							/>
+						</div>
 
 						<form.Subscribe
 							selector={(state) => [state.canSubmit, state.isSubmitting]}

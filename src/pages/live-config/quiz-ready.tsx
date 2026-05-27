@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 
@@ -19,9 +19,10 @@ import { Spinner } from '~/components/ui/spinner';
 import { useAnswerCounts } from '~/hooks/useAnswerCounts';
 import backend from '~/lib/backend';
 
+import { HideOverlayButton } from './components/HideOverlayButton';
 import { ResetScoresDialog } from './components/ResetScoresDialog';
 import { StopQuizDialog } from './components/StopQuizDialog';
-import { TIMER_OPTIONS } from './types';
+import { getActiveRoute } from './types';
 import type { Question, Quiz } from './types';
 
 export function QuizReady() {
@@ -29,8 +30,6 @@ export function QuizReady() {
 	const { quizId } = useParams<{ quizId: string }>();
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
-	const [timerDuration, setTimerDuration] = useState(30);
-
 	const { data: quizzes, isLoading } = useQuery<Quiz[]>({
 		queryKey: ['quizzes'],
 		queryFn: () => backend.get('/api/quiz').then((res) => res.data),
@@ -38,11 +37,20 @@ export function QuizReady() {
 
 	const quiz = quizzes?.find((q) => q.id === quizId);
 
+	// Crash recovery: if the streamer reloads while a question is live or the
+	// answer is being revealed, redirect them straight back to the right page.
+	useEffect(() => {
+		if (!quiz) return;
+		if (quiz.state !== 'question' && quiz.state !== 'answer_reveal') return;
+		const route = getActiveRoute(quiz);
+		if (route) navigate(route, { replace: true });
+	}, [quiz]);
+
 	const { counts: answerCounts, refetch: refetchAnswerCounts } = useAnswerCounts(
 		quiz?.questions.map((q) => q.id) ?? [],
 	);
 
-	const { mutateAsync: launch } = useMutation({
+	const { mutateAsync: launch, isPending: launchPending } = useMutation({
 		mutationFn: (payload: {
 			action: string;
 			quizId?: string;
@@ -52,21 +60,24 @@ export function QuizReady() {
 		onError: () => toast.error('Action failed'),
 	});
 
-	const { mutateAsync: broadcast } = useMutation({
+	const { mutateAsync: broadcast, isPending: broadcastPending } = useMutation({
 		mutationFn: (payload: { stateName: string; stateData: unknown }) =>
 			backend.post('/api/quiz/broadcast', payload).then((res) => res.data),
 		onError: () => toast.error('Broadcast failed'),
 	});
 
+	const isActionPending = launchPending || broadcastPending;
+
 	const handleLaunchQuestion = async (question: Question) => {
+		const duration = quiz.timer_duration ?? 30;
 		await launch({
 			action: 'START_QUESTION',
 			quizId,
 			questionId: question.id,
-			stateData: { question, duration: timerDuration, scoringType: quiz.scoring_type },
+			stateData: { question, duration, scoringType: quiz.scoring_type },
 		});
 		await queryClient.invalidateQueries({ queryKey: ['quizzes'] });
-		navigate(`/quiz/${quizId}/question/${question.id}?duration=${timerDuration}`);
+		navigate(`/quiz/${quizId}/question/${question.id}?duration=${duration}`);
 	};
 
 	const handleShowLeaderboard = async () => {
@@ -119,12 +130,13 @@ export function QuizReady() {
 					<h1 className="text-base font-bold truncate">{quiz.title}</h1>
 				</div>
 				<div className="flex items-center gap-1 shrink-0">
-					<Button size="sm" variant="ghost" onClick={handleChangeQuiz} title={t('Home')}>
+					<Button size="sm" variant="ghost" onClick={handleChangeQuiz} disabled={isActionPending} title={t('Home')}>
 						<HomeIcon size={13} />
 					</Button>
+					<HideOverlayButton />
 					<Button
 						size="sm"
-						disabled={!nextQuestion}
+						disabled={!nextQuestion || isActionPending}
 						onClick={() => nextQuestion && handleLaunchQuestion(nextQuestion)}
 						title={hasStarted ? t('Continue quiz') : t('Start quiz')}
 					>
@@ -137,41 +149,25 @@ export function QuizReady() {
 						size="sm"
 						variant="outline"
 						onClick={handleShowLeaderboard}
+						disabled={isActionPending}
 						title={t('Show leaderboard')}
 					>
 						<TrophyIcon size={13} />
 						<span className="hidden sm:inline">{t('Leaderboard')}</span>
 					</Button>
 					<ResetScoresDialog onConfirm={() => resetScores()}>
-						<Button size="sm" variant="outline" title={t('Reset scores')}>
+						<Button size="sm" variant="outline" disabled={isActionPending} title={t('Reset scores')}>
 							<RotateCcwIcon size={13} />
 							<span className="hidden sm:inline">{t('Reset scores')}</span>
 						</Button>
 					</ResetScoresDialog>
 					<StopQuizDialog onConfirm={handleStopQuiz}>
-						<Button size="sm" variant="destructive" title={t('Stop quiz')}>
+						<Button size="sm" variant="destructive" disabled={isActionPending} title={t('Stop quiz')}>
 							<SquareIcon size={13} />
 							<span className="hidden sm:inline">{t('Stop')}</span>
 						</Button>
 					</StopQuizDialog>
 				</div>
-			</div>
-
-			<div className="flex items-center gap-2">
-				<span className="text-xs text-muted-foreground">{t('Timer')}:</span>
-				{TIMER_OPTIONS.map((d) => (
-					<button
-						key={d}
-						onClick={() => setTimerDuration(d)}
-						className={`text-xs px-2 py-1 rounded border transition-colors ${
-							timerDuration === d
-								? 'bg-primary text-primary-foreground border-primary'
-								: 'border-border hover:bg-accent'
-						}`}
-					>
-						{d}s
-					</button>
-				))}
 			</div>
 
 			<div className="space-y-2">
@@ -221,7 +217,7 @@ export function QuizReady() {
 							</div>
 							<Button
 								size="sm"
-								disabled={question.state === 'finished'}
+								disabled={question.state === 'finished' || isActionPending}
 								onClick={() => handleLaunchQuestion(question)}
 							>
 								<PlayIcon size={12} /> {t('Launch')}

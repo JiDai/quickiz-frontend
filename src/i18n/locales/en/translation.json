@@ -1,4 +1,7 @@
 {
+	"Timer (seconds)": "Timer (seconds)",
+	"Waiting for next question": "Waiting for next question",
+	"You missed this question. Get ready for the next one!": "You missed this question. Get ready for the next one!",
 	"Add new answer": "Add new answer",
 	"Waiting for the next question": "Waiting for the next question",
 	"Scoring type": "Scoring type",
@@ -18,5 +21,7 @@
 	"Cancel": "Cancel",
 	"Reset": "Reset",
 	"Scores have been reset!": "Scores have been reset!",
-	"Unable to reset scores!": "Unable to reset scores!"
+	"Unable to reset scores!": "Unable to reset scores!",
+	"Session in progress": "Session in progress",
+	"Resume": "Resume"
 }

@@ -20,6 +20,25 @@ import {
 	TableRow,
 } from '~/components/ui/table';
 import backend from '~/lib/backend';
+import { QuizState } from '~pages/live-config/types';
+import { t } from 'i18next';
+
+function formatState(state: QuizState) {
+	switch (state) {
+		case 'idle':
+			return t('Idle');
+		case 'question':
+			return t('Question is asked');
+		case 'running':
+			return t('Running');
+		case 'answer_reveal':
+			return t('Anwswer revealed');
+		case 'leaderboard':
+			return t('Leaderboard');
+		default:
+			return '';
+	}
+}
 
 export const Home = () => {
 	const { t } = useTranslation();
@@ -71,7 +90,7 @@ export const Home = () => {
 						<TableHeader>
 							<TableRow>
 								<TableHead className="w-[100px]">Title</TableHead>
-								<TableHead>Active</TableHead>
+								<TableHead>State</TableHead>
 								<TableHead>Created</TableHead>
 								<TableHead>Questions</TableHead>
 								<TableHead></TableHead>
@@ -82,7 +101,7 @@ export const Home = () => {
 							{quizzes.map((quiz) => (
 								<TableRow key={quiz.id}>
 									<TableCell className="font-medium">{quiz.title}</TableCell>
-									<TableCell>{quiz.state}</TableCell>
+									<TableCell>{formatState(quiz.state)}</TableCell>
 									<TableCell>{format(quiz.created_at, 'Pp')}</TableCell>
 									<TableCell>{quiz.questions.length}</TableCell>
 									<TableCell className="text-right">

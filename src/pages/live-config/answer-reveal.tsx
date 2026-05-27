@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { StopQuizDialog } from './components/StopQuizDialog';
@@ -10,17 +10,15 @@ import { Button } from '~/components/ui/button';
 import { Spinner } from '~/components/ui/spinner';
 import backend from '~/lib/backend';
 
+import { HideOverlayButton } from './components/HideOverlayButton';
 import { QuestionCard } from './components/QuestionCard';
 import type { Quiz } from './types';
 
 export function AnswerReveal() {
 	const { t } = useTranslation();
 	const { quizId, questionId } = useParams<{ quizId: string; questionId: string }>();
-	const [searchParams] = useSearchParams();
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
-
-	const duration = searchParams.get('duration') ?? '30';
 
 	const { data: quizzes, isLoading } = useQuery<Quiz[]>({
 		queryKey: ['quizzes'],
@@ -32,7 +30,7 @@ export function AnswerReveal() {
 	const question = quiz?.questions[questionIndex];
 	const nextQuestion = quiz?.questions[questionIndex + 1];
 
-	const { mutateAsync: launch } = useMutation({
+	const { mutateAsync: launch, isPending: launchPending } = useMutation({
 		mutationFn: (payload: {
 			action: string;
 			quizId?: string;
@@ -42,21 +40,24 @@ export function AnswerReveal() {
 		onError: () => toast.error('Action failed'),
 	});
 
-	const { mutateAsync: broadcast } = useMutation({
+	const { mutateAsync: broadcast, isPending: broadcastPending } = useMutation({
 		mutationFn: (payload: { stateName: string; stateData: unknown }) =>
 			backend.post('/api/quiz/broadcast', payload).then((res) => res.data),
 		onError: () => toast.error('Broadcast failed'),
 	});
 
+	const isActionPending = launchPending || broadcastPending;
+
 	const handleNextQuestion = async () => {
-		if (!nextQuestion) {
+		if (!nextQuestion || !quiz) {
 			return;
 		}
+		const duration = quiz.timer_duration ?? 30;
 		await launch({
 			action: 'START_QUESTION',
 			quizId,
 			questionId: nextQuestion.id,
-			stateData: { question: nextQuestion, duration: Number(duration) },
+			stateData: { question: nextQuestion, duration, scoringType: quiz.scoring_type },
 		});
 		await queryClient.invalidateQueries({ queryKey: ['quizzes'] });
 		navigate(`/quiz/${quizId}/question/${nextQuestion.id}?duration=${duration}`);
@@ -108,11 +109,12 @@ export function AnswerReveal() {
 					</span>
 				</div>
 				<div className="flex items-center gap-1 shrink-0">
-					<Button size="sm" variant="ghost" onClick={handleChangeQuiz} title={t('Home')}>
+					<Button size="sm" variant="ghost" onClick={handleChangeQuiz} disabled={isActionPending} title={t('Home')}>
 						<HomeIcon size={13} />
 					</Button>
+					<HideOverlayButton />
 					{nextQuestion && (
-						<Button size="sm" onClick={handleNextQuestion} title={t('Next question')}>
+						<Button size="sm" onClick={handleNextQuestion} disabled={isActionPending} title={t('Next question')}>
 							<PlayIcon size={13} />
 							<span className="hidden sm:inline">{t('Next')}</span>
 						</Button>
@@ -121,6 +123,7 @@ export function AnswerReveal() {
 						size="sm"
 						variant="outline"
 						onClick={handleBackToQuiz}
+						disabled={isActionPending}
 						title={t('Back to quiz')}
 					>
 						<RotateCcwIcon size={13} />
@@ -130,13 +133,14 @@ export function AnswerReveal() {
 						size="sm"
 						variant="outline"
 						onClick={handleShowLeaderboard}
+						disabled={isActionPending}
 						title={t('Leaderboard')}
 					>
 						<TrophyIcon size={13} />
 						<span className="hidden sm:inline">{t('Leaderboard')}</span>
 					</Button>
 					<StopQuizDialog onConfirm={handleStopQuiz}>
-						<Button size="sm" variant="destructive" title={t('Stop quiz')}>
+						<Button size="sm" variant="destructive" disabled={isActionPending} title={t('Stop quiz')}>
 							<SquareIcon size={13} />
 							<span className="hidden sm:inline">{t('Stop')}</span>
 						</Button>

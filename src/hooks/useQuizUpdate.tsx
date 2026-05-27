@@ -15,6 +15,7 @@ export enum StateEventName {
 	QUESTION = 'QUESTION',
 	ANSWER_REVEAL = 'ANSWER_REVEAL',
 	LEADERBOARD = 'LEADERBOARD',
+	HIDDEN = 'HIDDEN',
 }
 
 type StateEvent = {

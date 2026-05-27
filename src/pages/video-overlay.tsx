@@ -9,6 +9,7 @@ import { getUser } from '~/api/twitch';
 import { StateEventName, useQuizUpdate } from '~/hooks/useQuizUpdate';
 import '~/i18n/lang';
 import backend from '~/lib/backend';
+import supabase from '~/supabase';
 import '~/styles/globals.css';
 
 // ---------------------------------------------------------------------------
@@ -26,6 +27,9 @@ type Question = {
 	answer4: string | null;
 	good_answer: number;
 	points?: number;
+	// Set by the backend when the question starts. Null in the initial broadcast
+	// payload (question not yet started), populated in HTTP state re-syncs.
+	started_at?: string | null;
 };
 
 type ViewerScore = { viewerId: string; name: string; score: number };
@@ -264,6 +268,19 @@ function TimerRing({ timeLeft, duration }: { timeLeft: number; duration: number 
 // Question
 // ---------------------------------------------------------------------------
 
+/**
+ * Compute how many seconds remain on the timer.
+ * When `startedAt` is known (HTTP state re-sync, late join) we subtract the
+ * elapsed time so the viewer sees the real remaining duration.
+ * When it is absent (initial broadcast — question just started) we return the
+ * full duration, which is correct: the question is brand-new.
+ */
+function computeTimeLeft(duration: number, startedAt?: string | null): number {
+	if (!startedAt) return duration;
+	const elapsed = Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000);
+	return Math.max(0, duration - elapsed);
+}
+
 function QuestionView({
 	question,
 	duration,
@@ -279,11 +296,13 @@ function QuestionView({
 	selectedAnswer: number | null;
 	onAnswer: (index: number, timeLeft: number) => void;
 }) {
-	const [timeLeft, setTimeLeft] = useState(duration);
+	const [timeLeft, setTimeLeft] = useState(() => computeTimeLeft(duration, question.started_at));
 	const answers = getAnswers(question);
 
 	useEffect(() => {
-		setTimeLeft(duration);
+		const initial = computeTimeLeft(duration, question.started_at);
+		setTimeLeft(initial);
+		if (initial <= 0) return; // already expired — no interval needed
 		const interval = setInterval(() => {
 			setTimeLeft((prev) => {
 				if (prev <= 1) {
@@ -294,7 +313,7 @@ function QuestionView({
 			});
 		}, 1000);
 		return () => clearInterval(interval);
-	}, [question.id, duration]);
+	}, [question.id, duration, question.started_at]);
 
 	const isLocked = selectedAnswer !== null || timeLeft === 0;
 
@@ -303,10 +322,10 @@ function QuestionView({
 			return;
 		}
 		onAnswer(index, timeLeft);
+		// viewerId is NOT sent — the backend uses the Twitch JWT identity instead.
 		await backend.post('/api/quiz/answer', {
 			answer: index,
 			questionId: question.id,
-			viewerId,
 			viewerName,
 		});
 	};
@@ -517,6 +536,29 @@ function LateJoinView() {
 	);
 }
 
+// Shown during answer reveal when the viewer missed the question — distinct from
+// LateJoinView so the message accurately reflects "answer being revealed" not "in progress".
+function WaitingForNextView() {
+	const { t } = useTranslation();
+	return (
+		<div className="px-4 py-7 flex flex-col items-center gap-2.5 text-center">
+			<div className="flex gap-1.5">
+				{([0, 0.2, 0.4] as const).map((delay, i) => (
+					<span
+						key={i}
+						className="w-1.5 h-1.5 rounded-full bg-[#9146ff]"
+						style={{ animation: `bounce-dot 1.4s ease-in-out ${delay}s infinite` }}
+					/>
+				))}
+			</div>
+			<p className="text-[14px] font-bold text-[#efeff1]">{t('Waiting for next question')}</p>
+			<p className="text-[12px] text-[#adadb8] leading-relaxed">
+				{t('You missed this question. Get ready for the next one!')}
+			</p>
+		</div>
+	);
+}
+
 // ---------------------------------------------------------------------------
 // Leaderboard
 // ---------------------------------------------------------------------------
@@ -623,8 +665,13 @@ const App = () => {
 	const viewerId = ut.authorized?.userId ?? '';
 
 	const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
-	const [earnedPoints, setEarnedPoints] = useState<number | null>(null);
+	// Time remaining (seconds) when viewer clicked their answer — used to compute time_bonus points at reveal time
+	const [answerTimeLeft, setAnswerTimeLeft] = useState<number | null>(null);
 	const [quizStarted, setQuizStarted] = useState(false);
+	// true once the initial HTTP state fetch settles (success or error).
+	// Until then we treat any QUESTION event as a potential late join to avoid a
+	// race where a Realtime broadcast arrives before the fetch response.
+	const [fetchDone, setFetchDone] = useState(false);
 	// ID of the question that was already in progress when the viewer opened the overlay.
 	// Set once from the initial HTTP fetch — realtime never replays old broadcasts,
 	// so this is the only way a mid-session question can reach the viewer.
@@ -663,15 +710,21 @@ const App = () => {
 		setIsJoined(true);
 	};
 
+	const channelId = ut.authorized?.channelId;
 	const {
 		quizState: { name, data },
 		setQuizState,
-	} = useQuizUpdate(`quickiz.${ut.authorized?.channelId}`);
+	} = useQuizUpdate(`quickiz.${channelId}`);
 
-	// Fetch current state on mount so viewers who arrive mid-session land on the right screen
+	// Fetch current state on mount so viewers who arrive mid-session land on the right screen.
+	// AbortController cancels the stale first-mount fetch when React Strict Mode
+	// unmounts/remounts the component, preventing it from clobbering the fresh fetch.
 	useEffect(() => {
+		const controller = new AbortController();
 		backend
-			.get<{ stateName: string; stateData: Record<string, unknown> }>('/api/quiz/state')
+			.get<{ stateName: string; stateData: Record<string, unknown> }>('/api/quiz/state', {
+				signal: controller.signal,
+			})
 			.then(({ data: state }) => {
 				if (state.stateName === 'QUESTION') {
 					const q = (state.stateData as { question?: { id: string } })?.question;
@@ -679,6 +732,9 @@ const App = () => {
 						lockedQuestionIdRef.current = q.id;
 					}
 				}
+				// Mark fetch complete BEFORE calling setQuizState so the re-render that
+				// follows sees fetchDone=true and the lock already in place.
+				setFetchDone(true);
 				if (state.stateName !== 'IDLE') {
 					setQuizState({
 						name: state.stateName as StateEventName,
@@ -688,15 +744,120 @@ const App = () => {
 				}
 			})
 			.catch((err) => {
-				console.error('[Quickiz] Failed to fetch initial quiz state:', err);
+				if (!controller.signal.aborted) {
+					// On genuine failure (not an intentional abort) unblock rendering so
+					// the viewer isn't stuck on LateJoinView forever.
+					setFetchDone(true);
+					console.error('[Quickiz] Failed to fetch initial quiz state:', err);
+				}
 			});
+		return () => controller.abort();
 	}, []);
+
+	// Real-time fallback: subscribe to Postgres Changes on the quiz AND question tables.
+	//
+	// Why two tables?
+	//   START_QUESTION writes quiz.state='question' THEN question.state='running'.
+	//   Fetching on the first write (quiz) risks seeing IDLE because the question row
+	//   isn't 'running' yet. Subscribing to the question table catches the LAST write,
+	//   guaranteeing both commits are visible when we fetch.
+	//
+	// The 300 ms debounce coalesces the two Postgres Change events that fire per
+	// transition into a single /api/quiz/state fetch, and also lets the second
+	// sequential write commit before we read.
+	//
+	// lockedQuestionIdRef is intentionally NOT updated here — it is set once from
+	// the initial HTTP fetch and must never be overwritten by re-syncs.
+	useEffect(() => {
+		if (!fetchDone || !channelId) return;
+
+		let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+		const syncState = () => {
+			if (debounceTimer) clearTimeout(debounceTimer);
+			debounceTimer = setTimeout(async () => {
+				try {
+					const { data: state } = await backend.get<{
+						stateName: string;
+						stateData: Record<string, unknown>;
+					}>('/api/quiz/state');
+					setQuizState({
+						name: state.stateName as StateEventName,
+						data: state.stateData,
+						timestamp: new Date().toISOString(),
+					});
+				} catch {
+					// ignore — next DB change will trigger a new attempt
+				}
+			}, 300);
+		};
+
+		const sub = supabase
+			.channel(`quiz-db-changes.${channelId}`)
+			.on(
+				'postgres_changes',
+				{ event: 'UPDATE', schema: 'public', table: 'quiz' },
+				(payload) => {
+					// Filter client-side: only react to this streamer's quiz row
+					if ((payload.new as { streamer_id?: string }).streamer_id !== channelId) return;
+					syncState();
+				},
+			)
+			.on(
+				'postgres_changes',
+				{ event: 'UPDATE', schema: 'public', table: 'question' },
+				(payload) => {
+					// React only to question state transitions that signal a quiz phase change.
+					// No streamer_id filter here (question table has none); /api/quiz/state
+					// is always scoped to the authenticated channel so an extra fetch from
+					// another streamer's question change is harmless.
+					const newState = (payload.new as { state?: string }).state;
+					if (newState === 'running' || newState === 'finished' || newState === 'idle') {
+						syncState();
+					}
+				},
+			)
+			.subscribe();
+
+		return () => {
+			if (debounceTimer) clearTimeout(debounceTimer);
+			sub.unsubscribe();
+		};
+	}, [fetchDone, channelId]);
+
+	// Re-sync on WebSocket reconnect: if the Supabase channel drops and
+	// re-establishes, any broadcast sent during the gap would have been missed.
+	// A separate lightweight channel subscription detects the reconnect event and
+	// re-fetches the current state via HTTP.
+	// lockedQuestionIdRef is intentionally NOT updated here.
+	useEffect(() => {
+		if (!fetchDone || !channelId) return;
+		let subscribeCount = 0;
+		const sub = supabase.channel(`quiz-reconnect.${channelId}`).subscribe((status) => {
+			if (status !== 'SUBSCRIBED') return;
+			subscribeCount += 1;
+			if (subscribeCount <= 1) return; // skip the initial connection
+			backend
+				.get<{ stateName: string; stateData: Record<string, unknown> }>('/api/quiz/state')
+				.then(({ data: state }) => {
+					if (state.stateName !== 'IDLE') {
+						setQuizState({
+							name: state.stateName as StateEventName,
+							data: state.stateData,
+							timestamp: new Date().toISOString(),
+						});
+					}
+				})
+				.catch(() => {/* ignore */});
+		});
+		return () => { sub.unsubscribe(); };
+	}, [fetchDone, channelId]);
 
 	// Only reset when a genuinely new question starts — not when transitioning to ANSWER_REVEAL
 	useEffect(() => {
 		if (name === StateEventName.QUESTION) {
 			setSelectedAnswer(null);
-			setEarnedPoints(null);
+			setAnswerTimeLeft(null);
 		}
 	}, [(data as { question?: Question } | undefined)?.question?.id]);
 
@@ -727,6 +888,11 @@ const App = () => {
 		shimmerColor = 'linear-gradient(90deg, #ffc700, #ff9f43)';
 	}
 
+	// Streamer hid the overlay — nothing is rendered for any viewer.
+	if (name === StateEventName.HIDDEN) {
+		return null;
+	}
+
 	if (!isJoined) {
 		return (
 			<OverlayCard>
@@ -742,7 +908,11 @@ const App = () => {
 			scoringType = 'correct_count',
 		} = data as { question: Question; duration: number; scoringType?: ScoringType };
 		scoringTypeRef.current = scoringType;
-		const joinedLate = lockedQuestionIdRef.current === question.id;
+		// Show LateJoinView when:
+		//   • The HTTP fetch hasn't settled yet (can't determine late-join status — safer
+		//     to block than to let an unverified viewer interact with the question), OR
+		//   • The fetch confirmed this question was already running when the viewer opened.
+		const joinedLate = !fetchDone || lockedQuestionIdRef.current === question.id;
 		if (joinedLate) {
 			return (
 				<OverlayCard>
@@ -762,14 +932,7 @@ const App = () => {
 					selectedAnswer={selectedAnswer}
 					onAnswer={(index, timeLeft) => {
 						setSelectedAnswer(index);
-						const st = scoringTypeRef.current;
-						if (st === 'time_bonus') {
-							setEarnedPoints(timeLeft);
-						} else if (st === 'weighted') {
-							setEarnedPoints(question.points ?? 1);
-						} else {
-							setEarnedPoints(1);
-						}
+						setAnswerTimeLeft(timeLeft);
 					}}
 				/>
 			</OverlayCard>
@@ -777,17 +940,28 @@ const App = () => {
 	}
 
 	if (name === StateEventName.ANSWER_REVEAL) {
-		const { question } = data as { question: Question };
+		const { question, scoringType: revealScoringType } = data as { question: Question; scoringType?: ScoringType };
 		const joinedLate = lockedQuestionIdRef.current === question.id;
 		if (joinedLate) {
-			// Viewer missed this question — don't show the reveal, just keep waiting
+			// Viewer missed this question — show a waiting message (not "in progress"
+			// since the question is already over at this point).
 			return (
 				<OverlayCard>
 					<QuizBadge viewerName={viewerName} color="#adadb8" />
-					<LateJoinView />
+					<WaitingForNextView />
 				</OverlayCard>
 			);
 		}
+		// Compute earned points from fresh ANSWER_REVEAL data so question.points is never stale
+		const st = revealScoringType ?? scoringTypeRef.current;
+		const earnedPoints =
+			selectedAnswer === null
+				? null
+				: st === 'time_bonus'
+					? (answerTimeLeft ?? 0)
+					: st === 'weighted'
+						? (question.points ?? 1)
+						: 1;
 		return (
 			<OverlayCard shimmerColor={shimmerColor}>
 				<QuizBadge viewerName={viewerName} color={accentColor} />

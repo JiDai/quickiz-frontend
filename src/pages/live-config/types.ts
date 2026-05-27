@@ -23,11 +23,33 @@ export type Quiz = {
 	description: string;
 	state: QuizState;
 	scoring_type: ScoringType;
+	timer_duration: number;
 	questions: Question[];
 };
 
-export const TIMER_OPTIONS = [15, 30, 60];
-
 export function getAnswers(q: Question): string[] {
 	return [q.answer1, q.answer2, q.answer3, q.answer4].filter(Boolean) as string[];
+}
+
+/**
+ * Given a quiz that is in an active (non-idle) state, return the live-config
+ * route the streamer should be on. Used for crash recovery.
+ *
+ * Returns null when the state maps to the quiz-ready page itself ('/quiz/:id').
+ */
+export function getActiveRoute(quiz: Quiz): string | null {
+	switch (quiz.state) {
+		case 'question': {
+			const running = quiz.questions.find((q) => q.state === 'running');
+			return running ? `/quiz/${quiz.id}/question/${running.id}` : null;
+		}
+		case 'answer_reveal': {
+			const lastFinished = [...quiz.questions].filter((q) => q.state === 'finished').at(-1);
+			return lastFinished ? `/quiz/${quiz.id}/question/${lastFinished.id}/reveal` : null;
+		}
+		case 'leaderboard':
+			return `/quiz/${quiz.id}/leaderboard`;
+		default:
+			return null;
+	}
 }
