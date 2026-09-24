@@ -62,7 +62,7 @@ export function Quiz() {
 			await backend.delete(`/api/quiz/${quizId}/question/${data.id}`).then((res) => res.data),
 		onSuccess: async () => {
 			toast.success('Question has been deleted !');
-			await queryClient.invalidateQueries({ queryKey: [`/api/quiz/${quizId}/`] });
+			await queryClient.invalidateQueries({ queryKey: [`/api/quiz/`, quizId] });
 		},
 		onError: (error) => {
 			toast.error('Unable to update quiz !');
@@ -206,6 +206,23 @@ export function Quiz() {
 					</form>
 
 					<H2>{t('Questions list')}</H2>
+
+					{!quiz?.questions?.length && (
+						<p className="text-center text-gray-500">
+							{t('No questions yet')}
+
+							<div>
+								<Button
+									onClick={() => {
+										navigate(`/quiz/${quizId}/new-question`);
+									}}
+									disabled={isActive}
+								>
+									<Plus /> {t('Add questions')}
+								</Button>
+							</div>
+						</p>
+					)}
 
 					<ol>
 						{quiz.questions.map((question, index) => {
