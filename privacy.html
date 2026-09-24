@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Politique de Confidentialité — Quickiz</title>
+		<style>
+			:root {
+				color-scheme: light dark;
+				--bg: #ffffff;
+				--fg: #1a1a1a;
+				--muted: #5a5a5a;
+				--border: #e2e2e2;
+				--accent: #9147ff;
+			}
+			@media (prefers-color-scheme: dark) {
+				:root {
+					--bg: #121016;
+					--fg: #f2f0f5;
+					--muted: #b3aebd;
+					--border: #2c2833;
+				}
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				background: var(--bg);
+				color: var(--fg);
+				font-family:
+					-apple-system,
+					BlinkMacSystemFont,
+					'Segoe UI',
+					Roboto,
+					sans-serif;
+				line-height: 1.6;
+			}
+			main {
+				max-width: 760px;
+				margin: 0 auto;
+				padding: 48px 20px 96px;
+			}
+			h1 {
+				font-size: 1.6rem;
+				margin-bottom: 4px;
+			}
+			.updated {
+				color: var(--muted);
+				font-size: 0.9rem;
+				margin-bottom: 32px;
+			}
+			h2 {
+				font-size: 1.1rem;
+				margin-top: 36px;
+				padding-bottom: 6px;
+				border-bottom: 1px solid var(--border);
+			}
+			p,
+			li {
+				font-size: 0.97rem;
+			}
+			ul {
+				padding-left: 1.2em;
+			}
+			table {
+				width: 100%;
+				border-collapse: collapse;
+				margin-top: 12px;
+				font-size: 0.92rem;
+			}
+			th,
+			td {
+				text-align: left;
+				padding: 8px 10px;
+				border: 1px solid var(--border);
+				vertical-align: top;
+			}
+			th {
+				background: color-mix(in srgb, var(--accent) 10%, transparent);
+			}
+			.placeholder {
+				background: color-mix(in srgb, var(--accent) 15%, transparent);
+				padding: 0 4px;
+				border-radius: 3px;
+			}
+			.note {
+				margin-top: 48px;
+				padding: 16px;
+				border: 1px solid var(--border);
+				border-radius: 8px;
+				font-size: 0.85rem;
+				color: var(--muted);
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<h1>Politique de Confidentialité</h1>
+			<p class="updated">Extension Twitch « Quickiz » — Dernière mise à jour : 24 septembre 2026</p>
+
+			<h2>1. Responsable du traitement</h2>
+			<p>
+				L'extension Twitch <strong>Quickiz</strong> est éditée par <strong>jidai (ji_dai)</strong>, qui agit
+				en tant que responsable du traitement des données décrites ci-dessous. Pour toute question relative
+				à cette politique ou à vos données, contactez : <strong>f_quickiz@jidai.fr</strong>.
+			</p>
+
+			<h2>2. Données collectées et finalités</h2>
+			<table>
+				<thead>
+					<tr>
+						<th>Donnée</th>
+						<th>Origine</th>
+						<th>Finalité</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<td>Identifiant de channel Twitch (<code>channel_id</code>)</td>
+						<td>JWT signé transmis par Twitch à l'extension</td>
+						<td>Rattacher les quiz configurés au bon streamer</td>
+					</tr>
+					<tr>
+						<td>Statut premium (<code>is_premium</code>)</td>
+						<td>Base Quickiz</td>
+						<td>Débloquer les fonctionnalités premium de l'extension</td>
+					</tr>
+					<tr>
+						<td>Contenu des quiz (questions, réponses proposées)</td>
+						<td>Saisi par le Streamer</td>
+						<td>Fonctionnement du service de quiz</td>
+					</tr>
+					<tr>
+						<td>Identifiant spectateur pseudonymisé (<code>opaque_user_id</code>)</td>
+						<td>JWT signé transmis par Twitch à l'extension</td>
+						<td>Empêcher un spectateur de répondre plusieurs fois à la même question</td>
+					</tr>
+					<tr>
+						<td>Nom affiché du spectateur</td>
+						<td>
+							Soit un pseudonyme généré aléatoirement et stocké localement dans le navigateur (ex.
+							« Viewer-a1b2c3 »), soit le pseudo Twitch (« display name ») du spectateur si celui-ci
+							choisit de partager son identité avec l'extension via le mécanisme natif de Twitch
+						</td>
+						<td>Affichage dans le classement (« leaderboard »)</td>
+					</tr>
+					<tr>
+						<td>Réponse donnée à une question et horodatage</td>
+						<td>Saisi par le Spectateur au moment de répondre</td>
+						<td>Calcul du score et du classement</td>
+					</tr>
+				</tbody>
+			</table>
+			<p>
+				Quickiz ne collecte ni ne stocke de mot de passe, de moyen de paiement, de coordonnées bancaires ou
+				de donnée d'authentification Twitch : l'authentification repose entièrement sur les jetons signés
+				fournis par la plateforme Twitch elle-même.
+			</p>
+
+			<h2>3. Base légale du traitement</h2>
+			<p>
+				Le traitement de ces données repose sur l'exécution du service demandé par l'Utilisateur (article
+				6.1.b du RGPD) — à savoir permettre au Streamer de créer des quiz et au Spectateur d'y participer —
+				ainsi que, le cas échéant, sur l'intérêt légitime de l'Éditeur à assurer le bon fonctionnement, la
+				sécurité et l'amélioration de l'Extension (article 6.1.f).
+			</p>
+
+			<h2>4. Destinataires et sous-traitants</h2>
+			<ul>
+				<li><strong>Twitch Interactive</strong> : plateforme d'exécution de l'extension, fournisseur de l'identité pseudonymisée des Utilisateurs (voir la <a href="https://www.twitch.tv/p/legal/privacy-notice/" target="_blank" rel="noopener">politique de confidentialité de Twitch</a>).</li>
+				<li><strong>Supabase</strong> : hébergement de la base de données (PostgreSQL) dans laquelle sont stockées les données listées ci-dessus.</li>
+				<li><strong>Vercel</strong> : hébergement du backend applicatif de l'Extension.</li>
+			</ul>
+			<p>
+				Ces prestataires agissent en tant que sous-traitants et n'utilisent les données que pour exécuter
+				les services techniques confiés par l'Éditeur, dans le cadre de leurs conditions contractuelles
+				respectives. Aucune donnée n'est vendue ni utilisée à des fins publicitaires.
+			</p>
+
+			<h2>5. Transferts hors Union Européenne</h2>
+			<p>
+				Selon la localisation des serveurs utilisés par Supabase et Vercel pour ce projet, certaines données
+				peuvent être traitées en dehors de l'Union Européenne, notamment aux États-Unis. Ces transferts sont
+				encadrés par les garanties prévues par ces prestataires (clauses contractuelles types ou mécanisme
+				équivalent reconnu par la Commission européenne).
+			</p>
+
+			<h2>6. Durée de conservation</h2>
+			<p>
+				Les réponses des spectateurs et les scores associés sont conservés <strong>1 an</strong> à compter
+				de leur soumission, puis supprimés automatiquement par un traitement planifié quotidien. Les quiz et
+				questions configurés par un Streamer sont conservés tant que son compte reste actif sur l'Extension,
+				et peuvent être supprimés à tout moment par ce dernier depuis la page de configuration.
+			</p>
+
+			<h2>7. Cookies et stockage local</h2>
+			<p>
+				Quickiz n'utilise ni cookie ni outil de mesure d'audience ou de traceur publicitaire tiers.
+				L'Extension utilise uniquement le <em>local storage</em> du navigateur du Spectateur pour mémoriser
+				le pseudonyme généré aléatoirement (<code>quickiz_viewer_name</code>) d'une session à l'autre, tant
+				que le Spectateur n'a pas lié son identité Twitch. Cette donnée reste sur l'appareil du Spectateur et
+				n'est pas transmise à des tiers.
+			</p>
+
+			<h2>8. Vos droits</h2>
+			<p>
+				Conformément au Règlement Général sur la Protection des Données (RGPD) et à la loi Informatique et
+				Libertés, vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation, de
+				portabilité et d'opposition sur vos données. Vous pouvez exercer ces droits en écrivant à
+				<strong>f_quickiz@jidai.fr</strong>. Vous disposez également du droit d'introduire une réclamation
+				auprès de la CNIL (<a href="https://www.cnil.fr" target="_blank" rel="noopener">www.cnil.fr</a>) ou
+				de toute autorité de contrôle compétente.
+			</p>
+
+			<h2>9. Mineurs</h2>
+			<p>
+				L'Extension ne collecte pas volontairement de données identifiantes de mineurs au-delà de ce que la
+				plateforme Twitch transmet dans le cadre de son propre fonctionnement. L'utilisation de Twitch et de
+				ses extensions reste soumise aux conditions d'âge minimum fixées par Twitch.
+			</p>
+
+			<h2>10. Modifications de cette politique</h2>
+			<p>
+				Cette politique peut être mise à jour à tout moment. La date de dernière mise à jour figurant en
+				tête de ce document permet de suivre son évolution.
+			</p>
+
+			<h2>11. Contact</h2>
+			<p>
+				Pour toute question relative à cette Politique de Confidentialité ou à vos données personnelles :
+				<strong>f_quickiz@jidai.fr</strong>.
+			</p>
+
+			<div class="note">
+				Document généré à titre de modèle pour la soumission de l'extension Twitch « Quickiz », à partir de
+				l'examen du code source du projet (tables Supabase <code>quiz</code>, <code>question</code>,
+				<code>streamer</code>, <code>viewer_answer</code>, purge automatique à 1 an). Il ne constitue pas un
+				avis juridique — faites-le relire par un professionnel du droit avant publication, en particulier
+				concernant les transferts hors UE (localisation réelle de vos instances Supabase/Vercel) et la
+				conformité RGPD complète (registre des traitements, DPO le cas échéant).
+			</div>
+		</main>
+	</body>
+</html>
