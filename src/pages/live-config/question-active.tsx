@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 
@@ -10,6 +9,7 @@ import { toast } from 'sonner';
 import { Button } from '~/components/ui/button';
 import { Spinner } from '~/components/ui/spinner';
 import backend from '~/lib/backend';
+import { useCountdown } from '~/lib/serverClock';
 
 import { HideOverlayButton } from './components/HideOverlayButton';
 import { QuestionCard } from './components/QuestionCard';
@@ -33,10 +33,11 @@ export function QuestionActive() {
 	const question = quiz?.questions.find((q) => q.id === questionId);
 	const questionIndex = quiz?.questions.findIndex((q) => q.id === questionId) ?? 0;
 
-	// quiz.timer_duration is the authoritative source; fall back to URL param (legacy) then 30
-	const timerDuration = quiz?.timer_duration ?? Number(searchParams.get('duration') ?? 30);
-	const [timeLeft, setTimeLeft] = useState(timerDuration);
-	const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+	// question.timer_duration is persisted at START_QUESTION; fall back to quiz setting, URL param (legacy), then 30
+	const timerDuration =
+		question?.timer_duration ?? quiz?.timer_duration ?? Number(searchParams.get('duration') ?? 30);
+	// Same reference as the viewers: the server-side started_at, not the moment this page mounted.
+	const timeLeft = useCountdown(question?.started_at, timerDuration);
 
 	const { mutateAsync: launch, isPending: launchPending } = useMutation({
 		mutationFn: (payload: {
@@ -57,48 +58,21 @@ export function QuestionActive() {
 	const isActionPending = launchPending || broadcastPending;
 
 	const handleRevealAnswer = async () => {
-		if (timerRef.current) {
-			clearInterval(timerRef.current);
-		}
 		await launch({ action: 'FINISH_QUESTION', questionId, stateData: { question, scoringType: quiz?.scoring_type } });
 		await queryClient.invalidateQueries({ queryKey: ['quizzes'] });
 		navigate(`/quiz/${quizId}/question/${questionId}/reveal`);
 	};
 
 	const handleChangeQuiz = async () => {
-		if (timerRef.current) {
-			clearInterval(timerRef.current);
-		}
 		await broadcast({ stateName: 'IDLE', stateData: {} });
 		navigate('/');
 	};
 
 	const handleStopQuiz = async () => {
-		if (timerRef.current) {
-			clearInterval(timerRef.current);
-		}
 		await launch({ action: 'STOP_QUIZ', quizId, stateData: {} });
 		await queryClient.invalidateQueries({ queryKey: ['quizzes'] });
 		navigate('/');
 	};
-
-	useEffect(() => {
-		setTimeLeft(timerDuration);
-		timerRef.current = setInterval(() => {
-			setTimeLeft((prev) => {
-				if (prev <= 1) {
-					clearInterval(timerRef.current!);
-					return 0;
-				}
-				return prev - 1;
-			});
-		}, 1000);
-		return () => {
-			if (timerRef.current) {
-				clearInterval(timerRef.current);
-			}
-		};
-	}, [timerDuration]);
 
 	if (isLoading) {
 		return (

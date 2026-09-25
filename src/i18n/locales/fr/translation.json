@@ -23,5 +23,7 @@
 	"Scores have been reset!": "Les scores ont été réinitialisés !",
 	"Unable to reset scores!": "Impossible de réinitialiser les scores !",
 	"Session in progress": "Session en cours",
-	"Resume": "Reprendre"
+	"Resume": "Reprendre",
+	"answersCount_one": "{{count}} réponse",
+	"answersCount_other": "{{count}} réponses"
 }

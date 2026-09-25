@@ -8,7 +8,10 @@ import { useTwitch } from '~context/twitch';
 import { getUser } from '~/api/twitch';
 import { StateEventName, useQuizUpdate } from '~/hooks/useQuizUpdate';
 import '~/i18n/lang';
+import { getAnswerShares } from '~/lib/answerStats';
+import type { AnswerShare } from '~/lib/answerStats';
 import backend from '~/lib/backend';
+import { useCountdown } from '~/lib/serverClock';
 import supabase from '~/supabase';
 import '~/styles/globals.css';
 
@@ -27,8 +30,7 @@ type Question = {
 	answer4: string | null;
 	good_answer: number;
 	points?: number;
-	// Set by the backend when the question starts. Null in the initial broadcast
-	// payload (question not yet started), populated in HTTP state re-syncs.
+	// Set by the backend when the question starts (server clock).
 	started_at?: string | null;
 };
 
@@ -114,12 +116,15 @@ function AnswerBtn({
 	state,
 	onClick,
 	disabled,
+	share,
 }: {
 	label: string;
 	text: string;
 	state: AnswerState;
 	onClick?: () => void;
 	disabled?: boolean;
+	// Share of viewers who picked this answer (answer reveal only)
+	share?: AnswerShare;
 }) {
 	const cardStyle: CSSProperties =
 		state === 'selected'
@@ -162,17 +167,27 @@ function AnswerBtn({
 		<button
 			onClick={onClick}
 			disabled={disabled}
-			className="rounded-[10px] p-2.5 text-left flex gap-1.5 items-start transition-all duration-150 disabled:cursor-not-allowed"
-			style={cardStyle}
+			className="relative overflow-hidden rounded-[10px] p-2.5 text-left flex gap-1.5 items-start transition-all duration-150 disabled:cursor-not-allowed"
+			// Keep the stats of dimmed answers readable
+			style={share && state === 'dim' ? { ...cardStyle, opacity: 0.6 } : cardStyle}
 		>
+			{share && (
+				<span
+					className="absolute inset-y-0 left-0 transition-[width] duration-700 ease-out"
+					style={{
+						width: `${share.percent}%`,
+						background: state === 'correct' ? 'rgba(35,180,100,0.22)' : 'rgba(255,255,255,0.08)',
+					}}
+				/>
+			)}
 			<span
-				className="shrink-0 w-5 h-5 rounded-[5px] flex items-center justify-center text-[10px] font-black mt-px"
+				className="relative shrink-0 w-5 h-5 rounded-[5px] flex items-center justify-center text-[10px] font-black mt-px"
 				style={badgeStyle}
 			>
 				{label}
 			</span>
 			<span
-				className="text-[12px] font-medium leading-[1.35]"
+				className="relative grow text-[12px] font-medium leading-[1.35]"
 				style={{
 					color: textColor,
 					textDecoration: state === 'wrong' ? 'line-through' : undefined,
@@ -180,6 +195,14 @@ function AnswerBtn({
 			>
 				{text}
 			</span>
+			{share && (
+				<span className="relative shrink-0 text-right leading-tight mt-px tabular-nums">
+					<span className="block text-[12px] font-black" style={{ color: textColor }}>
+						{share.percent}%
+					</span>
+					<span className="block text-[9px] font-medium text-[#adadb8]">{share.count}</span>
+				</span>
+			)}
 		</button>
 	);
 }
@@ -268,19 +291,6 @@ function TimerRing({ timeLeft, duration }: { timeLeft: number; duration: number 
 // Question
 // ---------------------------------------------------------------------------
 
-/**
- * Compute how many seconds remain on the timer.
- * When `startedAt` is known (HTTP state re-sync, late join) we subtract the
- * elapsed time so the viewer sees the real remaining duration.
- * When it is absent (initial broadcast — question just started) we return the
- * full duration, which is correct: the question is brand-new.
- */
-function computeTimeLeft(duration: number, startedAt?: string | null): number {
-	if (!startedAt) return duration;
-	const elapsed = Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000);
-	return Math.max(0, duration - elapsed);
-}
-
 function QuestionView({
 	question,
 	duration,
@@ -296,24 +306,9 @@ function QuestionView({
 	selectedAnswer: number | null;
 	onAnswer: (index: number, timeLeft: number) => void;
 }) {
-	const [timeLeft, setTimeLeft] = useState(() => computeTimeLeft(duration, question.started_at));
+	// started_at is always set: broadcasts and resyncs are both built from the DB.
+	const timeLeft = useCountdown(question.started_at, duration);
 	const answers = getAnswers(question);
-
-	useEffect(() => {
-		const initial = computeTimeLeft(duration, question.started_at);
-		setTimeLeft(initial);
-		if (initial <= 0) return; // already expired — no interval needed
-		const interval = setInterval(() => {
-			setTimeLeft((prev) => {
-				if (prev <= 1) {
-					clearInterval(interval);
-					return 0;
-				}
-				return prev - 1;
-			});
-		}, 1000);
-		return () => clearInterval(interval);
-	}, [question.id, duration, question.started_at]);
 
 	const isLocked = selectedAnswer !== null || timeLeft === 0;
 
@@ -419,12 +414,17 @@ function AnswerRevealView({
 	question,
 	selectedAnswer,
 	earnedPoints,
+	answerCounts,
 }: {
 	question: Question;
 	selectedAnswer: number | null;
 	earnedPoints: number | null;
+	answerCounts?: number[];
 }) {
+	const { t } = useTranslation();
 	const answers = getAnswers(question);
+	const shares = answerCounts ? getAnswerShares(answerCounts) : null;
+	const total = answerCounts?.reduce((sum, c) => sum + c, 0) ?? 0;
 	const isCorrect = selectedAnswer !== null && selectedAnswer === question.good_answer;
 	const timeout = selectedAnswer === null;
 
@@ -447,10 +447,16 @@ function AnswerRevealView({
 							text={ans}
 							state={isGood ? 'correct' : isWrong ? 'wrong' : 'dim'}
 							disabled
+							share={shares?.[i]}
 						/>
 					);
 				})}
 			</div>
+			{answerCounts && (
+				<p className="px-3.5 pb-2.5 -mt-1 text-[10px] text-[#adadb8]">
+					{t('answersCount', { count: total })}
+				</p>
+			)}
 		</>
 	);
 }
@@ -713,7 +719,7 @@ const App = () => {
 	const channelId = ut.authorized?.channelId;
 	const {
 		quizState: { name, data },
-		setQuizState,
+		resync,
 	} = useQuizUpdate(`quickiz.${channelId}`);
 
 	// Fetch current state on mount so viewers who arrive mid-session land on the right screen.
@@ -721,27 +727,15 @@ const App = () => {
 	// unmounts/remounts the component, preventing it from clobbering the fresh fetch.
 	useEffect(() => {
 		const controller = new AbortController();
-		backend
-			.get<{ stateName: string; stateData: Record<string, unknown> }>('/api/quiz/state', {
-				signal: controller.signal,
-			})
-			.then(({ data: state }) => {
+		resync(controller.signal)
+			.then((state) => {
 				if (state.stateName === 'QUESTION') {
 					const q = (state.stateData as { question?: { id: string } })?.question;
 					if (q) {
 						lockedQuestionIdRef.current = q.id;
 					}
 				}
-				// Mark fetch complete BEFORE calling setQuizState so the re-render that
-				// follows sees fetchDone=true and the lock already in place.
 				setFetchDone(true);
-				if (state.stateName !== 'IDLE') {
-					setQuizState({
-						name: state.stateName as StateEventName,
-						data: state.stateData,
-						timestamp: new Date().toISOString(),
-					});
-				}
 			})
 			.catch((err) => {
 				if (!controller.signal.aborted) {
@@ -754,17 +748,16 @@ const App = () => {
 		return () => controller.abort();
 	}, []);
 
-	// Real-time fallback: subscribe to Postgres Changes on the quiz AND question tables.
+	// Real-time fallback: subscribe to Postgres Changes on this streamer's quiz rows,
+	// in case a broadcast is lost.
 	//
-	// Why two tables?
-	//   START_QUESTION writes quiz.state='question' THEN question.state='running'.
-	//   Fetching on the first write (quiz) risks seeing IDLE because the question row
-	//   isn't 'running' yet. Subscribing to the question table catches the LAST write,
-	//   guaranteeing both commits are visible when we fetch.
-	//
-	// The 300 ms debounce coalesces the two Postgres Change events that fire per
-	// transition into a single /api/quiz/state fetch, and also lets the second
-	// sequential write commit before we read.
+	// Only the quiz table is watched: every transition (session and broadcast
+	// routes) writes question rows first and the quiz row LAST, so the quiz
+	// update is the one that guarantees a consistent state. The question table
+	// has no streamer_id and can't be filtered server-side — watching it made
+	// every viewer refetch on any channel's question change.
+	// The 300 ms debounce coalesces the quiz updates of a single transition
+	// (e.g. other quizzes reset + active quiz) into one /api/quiz/state fetch.
 	//
 	// lockedQuestionIdRef is intentionally NOT updated here — it is set once from
 	// the initial HTTP fetch and must never be overwritten by re-syncs.
@@ -775,20 +768,9 @@ const App = () => {
 
 		const syncState = () => {
 			if (debounceTimer) clearTimeout(debounceTimer);
-			debounceTimer = setTimeout(async () => {
-				try {
-					const { data: state } = await backend.get<{
-						stateName: string;
-						stateData: Record<string, unknown>;
-					}>('/api/quiz/state');
-					setQuizState({
-						name: state.stateName as StateEventName,
-						data: state.stateData,
-						timestamp: new Date().toISOString(),
-					});
-				} catch {
-					// ignore — next DB change will trigger a new attempt
-				}
+			debounceTimer = setTimeout(() => {
+				// ignore errors — next DB change will trigger a new attempt
+				resync().catch(() => {});
 			}, 300);
 		};
 
@@ -796,26 +778,8 @@ const App = () => {
 			.channel(`quiz-db-changes.${channelId}`)
 			.on(
 				'postgres_changes',
-				{ event: 'UPDATE', schema: 'public', table: 'quiz' },
-				(payload) => {
-					// Filter client-side: only react to this streamer's quiz row
-					if ((payload.new as { streamer_id?: string }).streamer_id !== channelId) return;
-					syncState();
-				},
-			)
-			.on(
-				'postgres_changes',
-				{ event: 'UPDATE', schema: 'public', table: 'question' },
-				(payload) => {
-					// React only to question state transitions that signal a quiz phase change.
-					// No streamer_id filter here (question table has none); /api/quiz/state
-					// is always scoped to the authenticated channel so an extra fetch from
-					// another streamer's question change is harmless.
-					const newState = (payload.new as { state?: string }).state;
-					if (newState === 'running' || newState === 'finished' || newState === 'idle') {
-						syncState();
-					}
-				},
+				{ event: 'UPDATE', schema: 'public', table: 'quiz', filter: `streamer_id=eq.${channelId}` },
+				syncState,
 			)
 			.subscribe();
 
@@ -828,7 +792,8 @@ const App = () => {
 	// Re-sync on WebSocket reconnect: if the Supabase channel drops and
 	// re-establishes, any broadcast sent during the gap would have been missed.
 	// A separate lightweight channel subscription detects the reconnect event and
-	// re-fetches the current state via HTTP.
+	// re-fetches the current state via HTTP (including IDLE: the quiz may have
+	// been stopped during the gap).
 	// lockedQuestionIdRef is intentionally NOT updated here.
 	useEffect(() => {
 		if (!fetchDone || !channelId) return;
@@ -837,18 +802,7 @@ const App = () => {
 			if (status !== 'SUBSCRIBED') return;
 			subscribeCount += 1;
 			if (subscribeCount <= 1) return; // skip the initial connection
-			backend
-				.get<{ stateName: string; stateData: Record<string, unknown> }>('/api/quiz/state')
-				.then(({ data: state }) => {
-					if (state.stateName !== 'IDLE') {
-						setQuizState({
-							name: state.stateName as StateEventName,
-							data: state.stateData,
-							timestamp: new Date().toISOString(),
-						});
-					}
-				})
-				.catch(() => {/* ignore */});
+			resync().catch(() => {/* ignore */});
 		});
 		return () => { sub.unsubscribe(); };
 	}, [fetchDone, channelId]);
@@ -940,7 +894,11 @@ const App = () => {
 	}
 
 	if (name === StateEventName.ANSWER_REVEAL) {
-		const { question, scoringType: revealScoringType } = data as { question: Question; scoringType?: ScoringType };
+		const {
+			question,
+			scoringType: revealScoringType,
+			answerCounts,
+		} = data as { question: Question; scoringType?: ScoringType; answerCounts?: number[] };
 		const joinedLate = lockedQuestionIdRef.current === question.id;
 		if (joinedLate) {
 			// Viewer missed this question — show a waiting message (not "in progress"
@@ -969,6 +927,7 @@ const App = () => {
 					question={question}
 					selectedAnswer={selectedAnswer}
 					earnedPoints={earnedPoints}
+					answerCounts={answerCounts}
 				/>
 			</OverlayCard>
 		);

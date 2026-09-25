@@ -23,5 +23,7 @@
 	"Scores have been reset!": "Scores have been reset!",
 	"Unable to reset scores!": "Unable to reset scores!",
 	"Session in progress": "Session in progress",
-	"Resume": "Resume"
+	"Resume": "Resume",
+	"answersCount_one": "{{count}} answer",
+	"answersCount_other": "{{count}} answers"
 }

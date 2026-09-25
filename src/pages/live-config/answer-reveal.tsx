@@ -8,10 +8,12 @@ import { toast } from 'sonner';
 
 import { Button } from '~/components/ui/button';
 import { Spinner } from '~/components/ui/spinner';
+import { useAnswerDistribution } from '~/hooks/useAnswerDistribution';
 import backend from '~/lib/backend';
 
 import { HideOverlayButton } from './components/HideOverlayButton';
 import { QuestionCard } from './components/QuestionCard';
+import { getAnswers } from './types';
 import type { Quiz } from './types';
 
 export function AnswerReveal() {
@@ -29,6 +31,8 @@ export function AnswerReveal() {
 	const questionIndex = quiz?.questions.findIndex((q) => q.id === questionId) ?? 0;
 	const question = quiz?.questions[questionIndex];
 	const nextQuestion = quiz?.questions[questionIndex + 1];
+
+	const { data: answerCounts } = useAnswerDistribution(question?.id, question ? getAnswers(question).length : 0);
 
 	const { mutateAsync: launch, isPending: launchPending } = useMutation({
 		mutationFn: (payload: {
@@ -148,7 +152,7 @@ export function AnswerReveal() {
 				</div>
 			</div>
 
-			<QuestionCard question={question} index={questionIndex} revealAnswer />
+			<QuestionCard question={question} index={questionIndex} revealAnswer answerCounts={answerCounts} />
 		</div>
 	);
 }

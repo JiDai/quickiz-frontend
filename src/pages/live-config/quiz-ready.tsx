@@ -122,6 +122,7 @@ export function QuizReady() {
 
 	const nextQuestion = quiz.questions.find((q) => q.state !== 'finished');
 	const hasStarted = quiz.questions.some((q) => q.state !== 'idle');
+	const isRunning = hasStarted || quiz.state !== 'idle';
 
 	return (
 		<div className="space-y-4">
@@ -161,12 +162,14 @@ export function QuizReady() {
 							<span className="hidden sm:inline">{t('Reset scores')}</span>
 						</Button>
 					</ResetScoresDialog>
-					<StopQuizDialog onConfirm={handleStopQuiz}>
-						<Button size="sm" variant="destructive" disabled={isActionPending} title={t('Stop quiz')}>
-							<SquareIcon size={13} />
-							<span className="hidden sm:inline">{t('Stop')}</span>
-						</Button>
-					</StopQuizDialog>
+					{isRunning && (
+						<StopQuizDialog onConfirm={handleStopQuiz}>
+							<Button size="sm" variant="destructive" disabled={isActionPending} title={t('Stop quiz')}>
+								<SquareIcon size={13} />
+								<span className="hidden sm:inline">{t('Stop')}</span>
+							</Button>
+						</StopQuizDialog>
+					)}
 				</div>
 			</div>
 
