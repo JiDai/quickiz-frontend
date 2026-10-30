@@ -158,8 +158,8 @@ function AnswerBtn({
 			: state === 'correct'
 				? { background: '#23b464', color: '#fff' }
 				: state === 'wrong'
-					? { background: 'rgba(240,71,71,0.3)', color: '#f04747' }
-					: { background: 'rgba(145,70,255,0.2)', color: '#9146ff' };
+					? { background: '#f04747', color: '#fff' }
+					: { background: 'rgba(145,70,255,0.35)', color: '#e3d1ff' };
 
 	const textColor = state === 'correct' ? '#23b464' : state === 'wrong' ? '#f04747' : '#efeff1';
 
