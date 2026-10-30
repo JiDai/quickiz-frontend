@@ -32,7 +32,7 @@ function formatState(state: QuizState) {
 		case 'running':
 			return t('Running');
 		case 'answer_reveal':
-			return t('Anwswer revealed');
+			return t('Answer revealed');
 		case 'leaderboard':
 			return t('Leaderboard');
 		default:
@@ -61,7 +61,7 @@ export const Home = () => {
 		mutationFn: async (data) =>
 			await backend.delete(`/api/quiz/${data.id}`).then((res) => res.data),
 		onSuccess: async () => {
-			toast.success('Quiz has been deleted !');
+			toast.success(t('Quiz has been deleted !'));
 			await queryClient.invalidateQueries({ queryKey: ['quiz'] });
 		},
 		onError: (error) => {
@@ -89,10 +89,10 @@ export const Home = () => {
 					<Table>
 						<TableHeader>
 							<TableRow>
-								<TableHead className="w-[100px]">Title</TableHead>
-								<TableHead>State</TableHead>
-								<TableHead>Created</TableHead>
-								<TableHead>Questions</TableHead>
+								<TableHead className="w-[100px]">{t('Title')}</TableHead>
+								<TableHead>{t('State')}</TableHead>
+								<TableHead>{t('Created')}</TableHead>
+								<TableHead>{t('Questions')}</TableHead>
 								<TableHead></TableHead>
 							</TableRow>
 						</TableHeader>

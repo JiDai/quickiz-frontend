@@ -41,10 +41,10 @@ export function NewQuizQuestion() {
 				})
 				.then((res) => res.data),
 		onSuccess: () => {
-			toast.success('Question has been created.');
+			toast.success(t('Question has been created.'));
 		},
 		onError: (error) => {
-			toast.error('Unable to create question, please try again later.');
+			toast.error(t('Unable to create question, please try again later.'));
 			console.log(error);
 		},
 	});

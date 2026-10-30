@@ -55,11 +55,11 @@ export function QuizQuestion() {
 				})
 				.then((res) => res.data),
 		onSuccess: () => {
-			toast.success('Question has been updated.');
+			toast.success(t('Question has been updated.'));
 		},
 		onError: (error) => {
 			console.log(error);
-			toast.error('Unable to update question, please try again later.');
+			toast.error(t('Unable to update question, please try again later.'));
 		},
 	});
 

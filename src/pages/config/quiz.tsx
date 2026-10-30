@@ -48,11 +48,11 @@ export function Quiz() {
 		mutationFn: async (data) =>
 			await backend.patch(`/api/quiz/${quizId}`, data).then((res) => res.data),
 		onSuccess: async () => {
-			toast.success('Quiz has been updated !');
+			toast.success(t('Quiz has been updated !'));
 			await queryClient.invalidateQueries({ queryKey: [`/api/quiz/`, quizId] });
 		},
 		onError: (error) => {
-			toast.error('Unable to update quiz !');
+			toast.error(t('Unable to update quiz !'));
 			console.log(error);
 		},
 	});
@@ -61,11 +61,11 @@ export function Quiz() {
 		mutationFn: async (data) =>
 			await backend.delete(`/api/quiz/${quizId}/question/${data.id}`).then((res) => res.data),
 		onSuccess: async () => {
-			toast.success('Question has been deleted !');
+			toast.success(t('Question has been deleted !'));
 			await queryClient.invalidateQueries({ queryKey: [`/api/quiz/`, quizId] });
 		},
 		onError: (error) => {
-			toast.error('Unable to update quiz !');
+			toast.error(t('Unable to update quiz !'));
 			console.log(error);
 		},
 	});

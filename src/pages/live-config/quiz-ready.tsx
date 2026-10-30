@@ -57,13 +57,13 @@ export function QuizReady() {
 			questionId?: string;
 			stateData: unknown;
 		}) => backend.post('/api/quiz/session', payload).then((res) => res.data),
-		onError: () => toast.error('Action failed'),
+		onError: () => toast.error(t('Action failed')),
 	});
 
 	const { mutateAsync: broadcast, isPending: broadcastPending } = useMutation({
 		mutationFn: (payload: { stateName: string; stateData: unknown }) =>
 			backend.post('/api/quiz/broadcast', payload).then((res) => res.data),
-		onError: () => toast.error('Broadcast failed'),
+		onError: () => toast.error(t('Broadcast failed')),
 	});
 
 	const isActionPending = launchPending || broadcastPending;

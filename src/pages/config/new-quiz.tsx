@@ -36,12 +36,12 @@ export function NewQuiz() {
 			return res;
 		},
 		onSuccess: (data: QuizSchema) => {
-			toast.success('Quiz has been created !');
+			toast.success(t('Quiz has been created !'));
 			navigate(`/quiz/${data.id}`);
 		},
 		onError: (error) => {
 			console.log(error);
-			toast.error('Unable to create quiz.');
+			toast.error(t('Unable to create quiz.'));
 		},
 	});
 

@@ -13,13 +13,38 @@ const resources = {
 	},
 };
 
+const fallbackLng = 'en';
+
+// Twitch passes the viewer's Twitch UI language to the extension iframe as ?language=fr&locale=fr-FR.
+// Fall back to the browser language (local dev, direct access), then to English.
+const detectLanguage = () => {
+	const params = new URLSearchParams(window.location.search);
+	const candidates = [
+		params.get('language'),
+		params.get('locale'),
+		...(navigator.languages ?? []),
+		navigator.language,
+	];
+
+	for (const candidate of candidates) {
+		const lng = candidate?.toLowerCase().split(/[-_]/)[0];
+		if (lng && lng in resources) {
+			return lng;
+		}
+	}
+
+	return fallbackLng;
+};
+
+const lng = detectLanguage();
+document.documentElement.lang = lng;
+
 i18n
 	.use(initReactI18next) // passes i18n down to react-i18next
 	.init({
 		resources,
-		lng: 'en', // language to use, more information here: https://www.i18next.com/overview/configuration-options#languages-namespaces-resources
-		// you can use the i18n.changeLanguage function to change the language manually: https://www.i18next.com/overview/api#changelanguage
-		// if you're using a language detector, do not define the lng option
+		lng,
+		fallbackLng,
 
 		interpolation: {
 			escapeValue: false, // react already safes from xss

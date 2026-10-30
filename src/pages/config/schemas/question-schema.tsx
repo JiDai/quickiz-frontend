@@ -3,10 +3,10 @@ import { z } from 'zod';
 
 const questionRawSchema = {
 	id: z.string(),
-	title: z.string().nonempty(t('Question title is required')),
+	title: z.string().nonempty({ error: () => t('Question title is required') }),
 	answers: z.array(
 		z.object({
-			title: z.string().nonempty(t('Answer title is required')),
+			title: z.string().nonempty({ error: () => t('Answer title is required') }),
 		}),
 	),
 	goodAnswer: z.number().min(0),
