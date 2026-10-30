@@ -35,7 +35,9 @@ export function QuestionActive() {
 
 	// question.timer_duration is persisted at START_QUESTION; fall back to quiz setting, URL param (legacy), then 30
 	const timerDuration =
-		question?.timer_duration ?? quiz?.timer_duration ?? Number(searchParams.get('duration') ?? 30);
+		question?.timer_duration ??
+		quiz?.timer_duration ??
+		Number(searchParams.get('duration') ?? 30);
 	// Same reference as the viewers: the server-side started_at, not the moment this page mounted.
 	const timeLeft = useCountdown(question?.started_at, timerDuration);
 
@@ -58,7 +60,11 @@ export function QuestionActive() {
 	const isActionPending = launchPending || broadcastPending;
 
 	const handleRevealAnswer = async () => {
-		await launch({ action: 'FINISH_QUESTION', questionId, stateData: { question, scoringType: quiz?.scoring_type } });
+		await launch({
+			action: 'FINISH_QUESTION',
+			questionId,
+			stateData: { question, scoringType: quiz?.scoring_type },
+		});
 		await queryClient.invalidateQueries({ queryKey: ['quizzes'] });
 		navigate(`/quiz/${quizId}/question/${questionId}/reveal`);
 	};
@@ -96,7 +102,13 @@ export function QuestionActive() {
 					</span>
 				</div>
 				<div className="flex items-center gap-1 shrink-0">
-					<Button size="sm" variant="ghost" onClick={handleChangeQuiz} disabled={isActionPending} title={t('Home')}>
+					<Button
+						size="sm"
+						variant="ghost"
+						onClick={handleChangeQuiz}
+						disabled={isActionPending}
+						title={t('Home')}
+					>
 						<HomeIcon size={13} />
 					</Button>
 					<HideOverlayButton />
@@ -112,7 +124,12 @@ export function QuestionActive() {
 						<span className="hidden sm:inline">{t('Reveal')}</span>
 					</Button>
 					<StopQuizDialog onConfirm={handleStopQuiz}>
-						<Button size="sm" variant="destructive" disabled={isActionPending} title={t('Stop quiz')}>
+						<Button
+							size="sm"
+							variant="destructive"
+							disabled={isActionPending}
+							title={t('Stop quiz')}
+						>
 							<SquareIcon size={13} />
 							<span className="hidden sm:inline">{t('Stop')}</span>
 						</Button>

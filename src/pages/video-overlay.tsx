@@ -176,7 +176,8 @@ function AnswerBtn({
 					className="absolute inset-y-0 left-0 transition-[width] duration-700 ease-out"
 					style={{
 						width: `${share.percent}%`,
-						background: state === 'correct' ? 'rgba(35,180,100,0.22)' : 'rgba(255,255,255,0.08)',
+						background:
+							state === 'correct' ? 'rgba(35,180,100,0.22)' : 'rgba(255,255,255,0.08)',
 					}}
 				/>
 			)}
@@ -778,7 +779,12 @@ const App = () => {
 			.channel(`quiz-db-changes.${channelId}`)
 			.on(
 				'postgres_changes',
-				{ event: 'UPDATE', schema: 'public', table: 'quiz', filter: `streamer_id=eq.${channelId}` },
+				{
+					event: 'UPDATE',
+					schema: 'public',
+					table: 'quiz',
+					filter: `streamer_id=eq.${channelId}`,
+				},
 				syncState,
 			)
 			.subscribe();
@@ -802,9 +808,13 @@ const App = () => {
 			if (status !== 'SUBSCRIBED') return;
 			subscribeCount += 1;
 			if (subscribeCount <= 1) return; // skip the initial connection
-			resync().catch(() => {/* ignore */});
+			resync().catch(() => {
+				/* ignore */
+			});
 		});
-		return () => { sub.unsubscribe(); };
+		return () => {
+			sub.unsubscribe();
+		};
 	}, [fetchDone, channelId]);
 
 	// Only reset when a genuinely new question starts — not when transitioning to ANSWER_REVEAL

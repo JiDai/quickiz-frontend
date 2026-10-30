@@ -131,7 +131,13 @@ export function QuizReady() {
 					<h1 className="text-base font-bold truncate">{quiz.title}</h1>
 				</div>
 				<div className="flex items-center gap-1 shrink-0">
-					<Button size="sm" variant="ghost" onClick={handleChangeQuiz} disabled={isActionPending} title={t('Home')}>
+					<Button
+						size="sm"
+						variant="ghost"
+						onClick={handleChangeQuiz}
+						disabled={isActionPending}
+						title={t('Home')}
+					>
 						<HomeIcon size={13} />
 					</Button>
 					<HideOverlayButton />
@@ -157,14 +163,24 @@ export function QuizReady() {
 						<span className="hidden sm:inline">{t('Leaderboard')}</span>
 					</Button>
 					<ResetScoresDialog onConfirm={() => resetScores()}>
-						<Button size="sm" variant="outline" disabled={isActionPending} title={t('Reset scores')}>
+						<Button
+							size="sm"
+							variant="outline"
+							disabled={isActionPending}
+							title={t('Reset scores')}
+						>
 							<RotateCcwIcon size={13} />
 							<span className="hidden sm:inline">{t('Reset scores')}</span>
 						</Button>
 					</ResetScoresDialog>
 					{isRunning && (
 						<StopQuizDialog onConfirm={handleStopQuiz}>
-							<Button size="sm" variant="destructive" disabled={isActionPending} title={t('Stop quiz')}>
+							<Button
+								size="sm"
+								variant="destructive"
+								disabled={isActionPending}
+								title={t('Stop quiz')}
+							>
 								<SquareIcon size={13} />
 								<span className="hidden sm:inline">{t('Stop')}</span>
 							</Button>

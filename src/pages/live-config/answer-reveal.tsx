@@ -32,7 +32,10 @@ export function AnswerReveal() {
 	const question = quiz?.questions[questionIndex];
 	const nextQuestion = quiz?.questions[questionIndex + 1];
 
-	const { data: answerCounts } = useAnswerDistribution(question?.id, question ? getAnswers(question).length : 0);
+	const { data: answerCounts } = useAnswerDistribution(
+		question?.id,
+		question ? getAnswers(question).length : 0,
+	);
 
 	const { mutateAsync: launch, isPending: launchPending } = useMutation({
 		mutationFn: (payload: {
@@ -113,12 +116,23 @@ export function AnswerReveal() {
 					</span>
 				</div>
 				<div className="flex items-center gap-1 shrink-0">
-					<Button size="sm" variant="ghost" onClick={handleChangeQuiz} disabled={isActionPending} title={t('Home')}>
+					<Button
+						size="sm"
+						variant="ghost"
+						onClick={handleChangeQuiz}
+						disabled={isActionPending}
+						title={t('Home')}
+					>
 						<HomeIcon size={13} />
 					</Button>
 					<HideOverlayButton />
 					{nextQuestion && (
-						<Button size="sm" onClick={handleNextQuestion} disabled={isActionPending} title={t('Next question')}>
+						<Button
+							size="sm"
+							onClick={handleNextQuestion}
+							disabled={isActionPending}
+							title={t('Next question')}
+						>
 							<PlayIcon size={13} />
 							<span className="hidden sm:inline">{t('Next')}</span>
 						</Button>
@@ -144,7 +158,12 @@ export function AnswerReveal() {
 						<span className="hidden sm:inline">{t('Leaderboard')}</span>
 					</Button>
 					<StopQuizDialog onConfirm={handleStopQuiz}>
-						<Button size="sm" variant="destructive" disabled={isActionPending} title={t('Stop quiz')}>
+						<Button
+							size="sm"
+							variant="destructive"
+							disabled={isActionPending}
+							title={t('Stop quiz')}
+						>
 							<SquareIcon size={13} />
 							<span className="hidden sm:inline">{t('Stop')}</span>
 						</Button>
@@ -152,7 +171,12 @@ export function AnswerReveal() {
 				</div>
 			</div>
 
-			<QuestionCard question={question} index={questionIndex} revealAnswer answerCounts={answerCounts} />
+			<QuestionCard
+				question={question}
+				index={questionIndex}
+				revealAnswer
+				answerCounts={answerCounts}
+			/>
 		</div>
 	);
 }

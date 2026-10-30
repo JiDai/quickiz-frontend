@@ -27,9 +27,7 @@ export function QuizSelect() {
 	// 'running' is intentional navigation (streamer clicked Home) — no redirect.
 	useEffect(() => {
 		if (!quizzes) return;
-		const active = quizzes.find(
-			(q) => q.state === 'question' || q.state === 'answer_reveal',
-		);
+		const active = quizzes.find((q) => q.state === 'question' || q.state === 'answer_reveal');
 		if (!active) return;
 		const route = getActiveRoute(active);
 		if (route) navigate(route, { replace: true });
@@ -61,7 +59,9 @@ export function QuizSelect() {
 					</div>
 					<Button
 						size="sm"
-						onClick={() => navigate(getActiveRoute(leaderboardQuiz) ?? `/quiz/${leaderboardQuiz.id}`)}
+						onClick={() =>
+							navigate(getActiveRoute(leaderboardQuiz) ?? `/quiz/${leaderboardQuiz.id}`)
+						}
 					>
 						<TrophyIcon size={13} />
 						<span>{t('Resume')}</span>

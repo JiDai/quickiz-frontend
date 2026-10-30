@@ -92,7 +92,13 @@ export function Leaderboard() {
 					<h1 className="text-base font-bold truncate">{quiz.title}</h1>
 				</div>
 				<div className="flex items-center gap-1 shrink-0">
-					<Button size="sm" variant="ghost" onClick={handleChangeQuiz} disabled={isActionPending} title={t('Home')}>
+					<Button
+						size="sm"
+						variant="ghost"
+						onClick={handleChangeQuiz}
+						disabled={isActionPending}
+						title={t('Home')}
+					>
 						<HomeIcon size={13} />
 					</Button>
 					<HideOverlayButton />
@@ -107,7 +113,12 @@ export function Leaderboard() {
 						<span className="hidden sm:inline">{t('Back to quiz')}</span>
 					</Button>
 					<StopQuizDialog onConfirm={handleStopQuiz}>
-						<Button size="sm" variant="destructive" disabled={isActionPending} title={t('Stop quiz')}>
+						<Button
+							size="sm"
+							variant="destructive"
+							disabled={isActionPending}
+							title={t('Stop quiz')}
+						>
 							<SquareIcon size={13} />
 							<span className="hidden sm:inline">{t('Stop')}</span>
 						</Button>
