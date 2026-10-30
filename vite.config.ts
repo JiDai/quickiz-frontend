@@ -46,6 +46,12 @@ export default defineConfig(({ mode }) => {
 		server: {
 			port: 8080,
 			strictPort: true,
+			// Relays the backend through this https origin: Safari blocks calls from the
+			// https extension iframes to http://localhost (mixed content), unlike Chrome/Firefox.
+			// Use it with VITE_API_URL=https://localhost:8080.
+			proxy: {
+				'/api': 'http://localhost:3000',
+			},
 		},
 		plugins: [
 			mkcert(),
