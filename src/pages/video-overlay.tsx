@@ -305,8 +305,11 @@ function QuestionView({
 	viewerId: string;
 	viewerName: string;
 	selectedAnswer: number | null;
-	onAnswer: (index: number, timeLeft: number) => void;
+	// index is null when the answer could not be recorded by the backend
+	onAnswer: (index: number | null, timeLeft: number | null) => void;
 }) {
+	const { t } = useTranslation();
+	const [sendFailed, setSendFailed] = useState(false);
 	// started_at is always set: broadcasts and resyncs are both built from the DB.
 	const timeLeft = useCountdown(question.started_at, duration);
 	const answers = getAnswers(question);
@@ -318,12 +321,20 @@ function QuestionView({
 			return;
 		}
 		onAnswer(index, timeLeft);
-		// viewerId is NOT sent — the backend uses the Twitch JWT identity instead.
-		await backend.post('/api/quiz/answer', {
-			answer: index,
-			questionId: question.id,
-			viewerName,
-		});
+		setSendFailed(false);
+		try {
+			// viewerId is NOT sent — the backend uses the Twitch JWT identity instead.
+			await backend.post('/api/quiz/answer', {
+				answer: index,
+				questionId: question.id,
+				viewerName,
+			});
+		} catch (err) {
+			// Unselect so the viewer is not shown points for an answer the backend never stored.
+			console.error('[Quickiz] Failed to send answer:', err);
+			onAnswer(null, null);
+			setSendFailed(true);
+		}
 	};
 
 	return (
@@ -352,6 +363,11 @@ function QuestionView({
 					/>
 				))}
 			</div>
+			{sendFailed && (
+				<p className="px-3.5 pb-2.5 -mt-1 text-[0.75rem] text-[#f04747]">
+					{t('Your answer could not be sent, please try again.')}
+				</p>
+			)}
 		</>
 	);
 }

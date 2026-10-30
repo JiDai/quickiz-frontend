@@ -101,6 +101,7 @@
 	"Welcome": "Bienvenue",
 	"You arrived mid-question. Wait for the next one to participate!": "Vous êtes arrivé en cours de question. Attendez la prochaine pour participer !",
 	"You missed this question. Get ready for the next one!": "Vous avez manqué cette question. Préparez-vous pour la suivante !",
+	"Your answer could not be sent, please try again.": "Votre réponse n'a pas pu être envoyée, veuillez réessayer.",
 	"answers": "réponses",
 	"answersCount_one": "{{count}} réponse",
 	"answersCount_other": "{{count}} réponses",
