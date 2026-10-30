@@ -28,7 +28,21 @@ export default defineConfig(({ mode }) => {
 			: null;
 
 	return {
+		// Twitch serves extension files from a sub-path, so assets must use relative URLs
+		base: './',
 		publicDir: path.join(cwd, 'public'),
+		build: {
+			rollupOptions: {
+				input: {
+					config: path.join(cwd, 'config.html'),
+					'live-config': path.join(cwd, 'live-config.html'),
+					mobile: path.join(cwd, 'mobile.html'),
+					'video-overlay': path.join(cwd, 'video-overlay.html'),
+					privacy: path.join(cwd, 'privacy.html'),
+					terms: path.join(cwd, 'terms.html'),
+				},
+			},
+		},
 		server: {
 			port: 8080,
 			strictPort: true,
