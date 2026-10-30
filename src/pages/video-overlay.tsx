@@ -726,6 +726,32 @@ const App = () => {
 		document.documentElement.style.fontSize = 'clamp(14px, 1.25vw, 30px)';
 	}, []);
 
+	// DEBUG: the card sometimes overflows the visible video. Compare the iframe
+	// size with the player/video sizes reported by Twitch to find out why.
+	useEffect(() => {
+		let display: string | undefined;
+		let video: string | undefined;
+		const log = (reason: string) => {
+			const { innerWidth: w, innerHeight: h } = window;
+			console.log(
+				`[Quickiz][size] ${reason} iframe=${w}x${h} (ratio ${(w / h).toFixed(3)})`,
+				`displayResolution=${display} videoResolution=${video}`,
+				`16:9 box=${Math.round(Math.min(w, (h * 16) / 9))}x${Math.round(Math.min(h, (w * 9) / 16))}`,
+			);
+		};
+		Twitch.ext.onContext((context, changed) => {
+			display = context.displayResolution;
+			video = context.videoResolution;
+			if (changed.includes('displayResolution') || changed.includes('videoResolution')) {
+				log('context');
+			}
+		});
+		const onResize = () => log('resize');
+		window.addEventListener('resize', onResize);
+		log('mount');
+		return () => window.removeEventListener('resize', onResize);
+	}, []);
+
 	// Last JWT held while playing under a random pseudo. Twitch issues a new
 	// opaque id on identity share: the backend needs this token to move the
 	// answers sent under the old id to the new one.
