@@ -47,7 +47,7 @@ const CARD_STYLE: CSSProperties = {
 	background: 'rgba(24, 24, 27, 0.92)',
 	backdropFilter: 'blur(20px)',
 	border: '1px solid rgba(145, 70, 255, 0.2)',
-	borderRadius: '16px',
+	borderRadius: '1rem',
 	boxShadow: '0 -4px 32px rgba(0,0,0,0.5), 0 0 60px rgba(145,70,255,0.08)',
 };
 
@@ -89,8 +89,8 @@ function QuizBadge({ viewerName, color }: { viewerName: string; color: string })
 			<span
 				style={{
 					display: 'inline-block',
-					width: 7,
-					height: 7,
+					width: '0.4375rem',
+					height: '0.4375rem',
 					borderRadius: '50%',
 					background: color,
 					boxShadow: `0 0 8px ${color}`,
@@ -98,10 +98,10 @@ function QuizBadge({ viewerName, color }: { viewerName: string; color: string })
 					flexShrink: 0,
 				}}
 			/>
-			<span className="text-[10px] font-bold uppercase tracking-[1.2px]" style={{ color }}>
+			<span className="text-[0.75rem] font-bold uppercase tracking-[1.2px]" style={{ color }}>
 				Quickiz
 			</span>
-			<span className="ml-auto text-[10px] text-[#adadb8] font-medium truncate max-w-[110px]">
+			<span className="ml-auto text-[0.75rem] text-[#adadb8] font-medium truncate max-w-[6.875rem]">
 				{viewerName}
 			</span>
 		</div>
@@ -167,7 +167,7 @@ function AnswerBtn({
 		<button
 			onClick={onClick}
 			disabled={disabled}
-			className="relative overflow-hidden rounded-[10px] p-2.5 text-left flex gap-1.5 items-start transition-all duration-150 disabled:cursor-not-allowed"
+			className="relative overflow-hidden rounded-[0.625rem] p-2.5 text-left flex gap-1.5 items-start transition-all duration-150 disabled:cursor-not-allowed"
 			// Keep the stats of dimmed answers readable
 			style={share && state === 'dim' ? { ...cardStyle, opacity: 0.6 } : cardStyle}
 		>
@@ -182,13 +182,13 @@ function AnswerBtn({
 				/>
 			)}
 			<span
-				className="relative shrink-0 w-5 h-5 rounded-[5px] flex items-center justify-center text-[10px] font-black mt-px"
+				className="relative shrink-0 w-6 h-6 rounded-[0.375rem] flex items-center justify-center text-[0.8125rem] font-black mt-px"
 				style={badgeStyle}
 			>
 				{label}
 			</span>
 			<span
-				className="relative grow text-[12px] font-medium leading-[1.35]"
+				className="relative grow text-[1rem] font-medium leading-[1.35]"
 				style={{
 					color: textColor,
 					textDecoration: state === 'wrong' ? 'line-through' : undefined,
@@ -198,10 +198,10 @@ function AnswerBtn({
 			</span>
 			{share && (
 				<span className="relative shrink-0 text-right leading-tight mt-px tabular-nums">
-					<span className="block text-[12px] font-black" style={{ color: textColor }}>
+					<span className="block text-[0.9375rem] font-black" style={{ color: textColor }}>
 						{share.percent}%
 					</span>
-					<span className="block text-[9px] font-medium text-[#adadb8]">{share.count}</span>
+					<span className="block text-[0.6875rem] font-medium text-[#adadb8]">{share.count}</span>
 				</span>
 			)}
 		</button>
@@ -241,14 +241,14 @@ function TimerRing({ timeLeft, duration }: { timeLeft: number; duration: number 
 					background: 'rgba(173,173,184,0.07)',
 				}}
 			>
-				<span className="text-[15px]">⌛</span>
+				<span className="text-[1.0625rem]">⌛</span>
 			</div>
 		);
 	}
 
 	return (
 		<div className="relative shrink-0 w-10 h-10">
-			<svg viewBox="0 0 40 40" width="40" height="40" style={{ transform: 'rotate(-90deg)' }}>
+			<svg viewBox="0 0 40 40" width="100%" height="100%" style={{ transform: 'rotate(-90deg)' }}>
 				<circle
 					cx="20"
 					cy="20"
@@ -275,7 +275,7 @@ function TimerRing({ timeLeft, duration }: { timeLeft: number; duration: number 
 			</svg>
 			<div className="absolute inset-0 flex items-center justify-center">
 				<span
-					className="text-[13px] font-black tabular-nums"
+					className="text-[0.9375rem] font-black tabular-nums"
 					style={{
 						color: urgent ? '#f04747' : '#efeff1',
 						animation: urgent ? 'shake .15s ease infinite alternate' : undefined,
@@ -329,7 +329,7 @@ function QuestionView({
 	return (
 		<>
 			<div className="flex items-center gap-3 px-3.5 pt-3 pb-2.5">
-				<p className="flex-1 text-[13px] font-bold leading-snug text-[#efeff1]">
+				<p className="flex-1 text-[1.125rem] font-bold leading-snug text-[#efeff1]">
 					{question.title}
 				</p>
 				<TimerRing timeLeft={timeLeft} duration={duration} />
@@ -378,14 +378,14 @@ function ResultBadge({
 					background: 'rgba(173,173,184,0.07)',
 				}}
 			>
-				<span className="text-[15px]">⌛</span>
+				<span className="text-[1.0625rem]">⌛</span>
 			</div>
 		);
 	}
 	if (isCorrect) {
 		return (
 			<div className="shrink-0 flex items-center gap-1.5">
-				<span className="text-[11px] font-black leading-none" style={{ color: '#23b464' }}>
+				<span className="text-[0.8125rem] font-black leading-none" style={{ color: '#23b464' }}>
 					+{points} pt{points !== 1 ? 's' : ''}
 				</span>
 				<div
@@ -396,7 +396,7 @@ function ResultBadge({
 						boxShadow: '0 0 10px rgba(35,180,100,0.35)',
 					}}
 				>
-					<span className="text-[18px] leading-none">🎉</span>
+					<span className="text-[1.25rem] leading-none">🎉</span>
 				</div>
 			</div>
 		);
@@ -406,7 +406,7 @@ function ResultBadge({
 			className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center"
 			style={{ border: '2px solid rgba(240,71,71,0.4)', background: 'rgba(240,71,71,0.1)' }}
 		>
-			<span className="text-[16px]">😬</span>
+			<span className="text-[1.125rem]">😬</span>
 		</div>
 	);
 }
@@ -432,7 +432,7 @@ function AnswerRevealView({
 	return (
 		<>
 			<div className="flex items-center gap-3 px-3.5 pt-3 pb-2.5">
-				<p className="flex-1 text-[13px] font-bold leading-snug text-[#efeff1]">
+				<p className="flex-1 text-[1.125rem] font-bold leading-snug text-[#efeff1]">
 					{question.title}
 				</p>
 				<ResultBadge isCorrect={isCorrect} timeout={timeout} points={earnedPoints ?? 1} />
@@ -454,7 +454,7 @@ function AnswerRevealView({
 				})}
 			</div>
 			{answerCounts && (
-				<p className="px-3.5 pb-2.5 -mt-1 text-[10px] text-[#adadb8]">
+				<p className="px-3.5 pb-2.5 -mt-1 text-[0.75rem] text-[#adadb8]">
 					{t('answersCount', { count: total })}
 				</p>
 			)}
@@ -471,7 +471,7 @@ function JoinScreen({ onJoin }: { onJoin: () => void }) {
 	return (
 		<div className="px-4 py-6 flex flex-col items-center gap-3.5 text-center">
 			<div
-				className="w-[52px] h-[52px] rounded-full flex items-center justify-center text-[24px]"
+				className="w-[3.25rem] h-[3.25rem] rounded-full flex items-center justify-center text-[1.625rem]"
 				style={{
 					background: 'linear-gradient(135deg, rgba(145,70,255,0.3), rgba(0,210,255,0.15))',
 					border: '1px solid rgba(145,70,255,0.3)',
@@ -480,14 +480,14 @@ function JoinScreen({ onJoin }: { onJoin: () => void }) {
 				🎮
 			</div>
 			<div>
-				<p className="text-[15px] font-black text-[#efeff1]">{t('Join the quiz')}</p>
-				<p className="text-[12px] text-[#adadb8] mt-1.5 leading-relaxed">
+				<p className="text-[1.0625rem] font-black text-[#efeff1]">{t('Join the quiz')}</p>
+				<p className="text-[0.875rem] text-[#adadb8] mt-1.5 leading-relaxed">
 					{t('Share your Twitch identity to participate and appear on the leaderboard.')}
 				</p>
 			</div>
 			<button
 				onClick={onJoin}
-				className="w-full py-2.5 rounded-[10px] text-[13px] font-bold text-white transition-opacity hover:opacity-90"
+				className="w-full py-2.5 rounded-[0.625rem] text-[0.9375rem] font-bold text-white transition-opacity hover:opacity-90"
 				style={{
 					background: 'linear-gradient(135deg, #9146ff, #7b2fff)',
 					boxShadow: '0 4px 20px rgba(145,70,255,0.4)',
@@ -516,10 +516,10 @@ function WaitingScreen({ viewerName }: { viewerName: string }) {
 					/>
 				))}
 			</div>
-			<p className="text-[14px] font-bold text-[#efeff1]">
+			<p className="text-[1rem] font-bold text-[#efeff1]">
 				{t('Welcome')}, <span style={{ color: '#9146ff' }}>{viewerName}</span>
 			</p>
-			<p className="text-[12px] text-[#adadb8] leading-relaxed">
+			<p className="text-[0.875rem] text-[#adadb8] leading-relaxed">
 				{t('waiting for the streamer to begin the quiz')}
 			</p>
 		</div>
@@ -534,9 +534,9 @@ function LateJoinView() {
 	const { t } = useTranslation();
 	return (
 		<div className="px-4 py-7 flex flex-col items-center gap-2.5 text-center">
-			<span className="text-[22px]">⏳</span>
-			<p className="text-[14px] font-bold text-[#efeff1]">{t('Question in progress')}</p>
-			<p className="text-[12px] text-[#adadb8] leading-relaxed">
+			<span className="text-[1.5rem]">⏳</span>
+			<p className="text-[1rem] font-bold text-[#efeff1]">{t('Question in progress')}</p>
+			<p className="text-[0.875rem] text-[#adadb8] leading-relaxed">
 				{t('You arrived mid-question. Wait for the next one to participate!')}
 			</p>
 		</div>
@@ -558,8 +558,8 @@ function WaitingForNextView() {
 					/>
 				))}
 			</div>
-			<p className="text-[14px] font-bold text-[#efeff1]">{t('Waiting for next question')}</p>
-			<p className="text-[12px] text-[#adadb8] leading-relaxed">
+			<p className="text-[1rem] font-bold text-[#efeff1]">{t('Waiting for next question')}</p>
+			<p className="text-[0.875rem] text-[#adadb8] leading-relaxed">
 				{t('You missed this question. Get ready for the next one!')}
 			</p>
 		</div>
@@ -587,15 +587,15 @@ function LeaderBoardView({ totalQuestions }: { totalQuestions: number }) {
 	return (
 		<div className="px-3 py-3">
 			<div className="flex items-center justify-center gap-1.5 mb-2">
-				<span className="text-[15px]">🏆</span>
-				<h2 className="text-[13px] font-black text-[#efeff1]">{t('Leaderboard')}</h2>
-				<span className="text-[10px] text-[#adadb8] ml-1">
+				<span className="text-[1.0625rem]">🏆</span>
+				<h2 className="text-[0.9375rem] font-black text-[#efeff1]">{t('Leaderboard')}</h2>
+				<span className="text-[0.75rem] text-[#adadb8] ml-1">
 					· {totalQuestions} {t('questions')}
 				</span>
 			</div>
 
 			{scores.length === 0 && (
-				<p className="text-[11px] text-[#adadb8] text-center py-3">{t('No answers yet')}</p>
+				<p className="text-[0.8125rem] text-[#adadb8] text-center py-3">{t('No answers yet')}</p>
 			)}
 
 			<div className="flex gap-2">
@@ -603,24 +603,24 @@ function LeaderBoardView({ totalQuestions }: { totalQuestions: number }) {
 				<ol className="flex flex-col gap-1.5 w-[48%] shrink-0">
 					{scores.slice(0, 3).map((s, i) => (
 						<li key={s.viewerId} className="flex items-center gap-1.5 min-w-0">
-							<span className="text-[13px] w-5 text-center shrink-0">{medals[i]}</span>
+							<span className="text-[0.9375rem] w-5 text-center shrink-0">{medals[i]}</span>
 							<div
-								className="w-4 h-4 rounded-full shrink-0 flex items-center justify-center text-[9px] font-bold text-white"
+								className="w-4 h-4 rounded-full shrink-0 flex items-center justify-center text-[0.6875rem] font-bold text-white"
 								style={{ background: AVATAR_GRADIENTS[i % AVATAR_GRADIENTS.length] }}
 							>
 								{s.name[0]?.toUpperCase()}
 							</div>
-							<span className="flex-1 text-[11px] font-medium text-[#efeff1] truncate min-w-0">
+							<span className="flex-1 text-[0.8125rem] font-medium text-[#efeff1] truncate min-w-0">
 								{s.name}
 							</span>
-							<span className="text-[11px] font-black text-[#23b464] shrink-0">
+							<span className="text-[0.8125rem] font-black text-[#23b464] shrink-0">
 								{s.score}
 								{scoringType === 'correct_count' ? (
-									<span className="text-[9px] text-[#adadb8] font-medium">
+									<span className="text-[0.6875rem] text-[#adadb8] font-medium">
 										/{totalQuestions}
 									</span>
 								) : (
-									<span className="text-[9px] text-[#adadb8] font-medium"> pts</span>
+									<span className="text-[0.6875rem] text-[#adadb8] font-medium"> pts</span>
 								)}
 							</span>
 						</li>
@@ -633,26 +633,26 @@ function LeaderBoardView({ totalQuestions }: { totalQuestions: number }) {
 				<ol className="flex flex-col gap-1 flex-1 min-w-0">
 					{scores.slice(3, 8).map((s, i) => (
 						<li key={s.viewerId} className="flex items-center gap-1.5 min-w-0">
-							<span className="text-[10px] font-black text-[#adadb8] w-4 text-center shrink-0">
+							<span className="text-[0.75rem] font-black text-[#adadb8] w-4 text-center shrink-0">
 								{i + 4}
 							</span>
 							<div
-								className="w-3.5 h-3.5 rounded-full shrink-0 flex items-center justify-center text-[8px] font-bold text-white"
+								className="w-3.5 h-3.5 rounded-full shrink-0 flex items-center justify-center text-[0.625rem] font-bold text-white"
 								style={{ background: AVATAR_GRADIENTS[(i + 3) % AVATAR_GRADIENTS.length] }}
 							>
 								{s.name[0]?.toUpperCase()}
 							</div>
-							<span className="flex-1 text-[10px] font-medium text-[#adadb8] truncate min-w-0">
+							<span className="flex-1 text-[0.75rem] font-medium text-[#adadb8] truncate min-w-0">
 								{s.name}
 							</span>
-							<span className="text-[10px] font-bold text-[#23b464] shrink-0">
+							<span className="text-[0.75rem] font-bold text-[#23b464] shrink-0">
 								{s.score}
 								{scoringType === 'correct_count' ? (
-									<span className="text-[9px] text-[#adadb8] font-medium">
+									<span className="text-[0.6875rem] text-[#adadb8] font-medium">
 										/{totalQuestions}
 									</span>
 								) : (
-									<span className="text-[9px] text-[#adadb8] font-medium"> pts</span>
+									<span className="text-[0.6875rem] text-[#adadb8] font-medium"> pts</span>
 								)}
 							</span>
 						</li>
@@ -698,6 +698,9 @@ const App = () => {
 	useEffect(() => {
 		document.body.style.background = 'transparent';
 		document.documentElement.style.background = 'transparent';
+		// Every overlay size is in rem: scaling the root font-size with the iframe
+		// width keeps the card readable from a small player up to fullscreen.
+		document.documentElement.style.fontSize = 'clamp(14px, 1.25vw, 30px)';
 	}, []);
 
 	useEffect(() => {
