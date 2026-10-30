@@ -600,81 +600,68 @@ function LeaderBoardView({ totalQuestions }: { totalQuestions: number }) {
 
 	const medals = ['🥇', '🥈', '🥉'];
 
+	const scoreSuffix =
+		scoringType === 'correct_count' ? (
+			<span className="text-[0.6875rem] text-[#adadb8] font-medium">/{totalQuestions}</span>
+		) : (
+			<span className="text-[0.6875rem] text-[#adadb8] font-medium"> pts</span>
+		);
+
+	const renderRow = (s: ViewerScore, rank: number) => (
+		<li key={s.viewerId} className="flex items-center gap-1.5 min-w-0">
+			{rank <= medals.length ? (
+				<span className="text-[0.9375rem] w-5 text-center shrink-0">{medals[rank - 1]}</span>
+			) : (
+				<span className="text-[0.75rem] font-black text-[#adadb8] w-5 text-center shrink-0">{rank}</span>
+			)}
+			<div
+				className="w-4 h-4 rounded-full shrink-0 flex items-center justify-center text-[0.6875rem] font-bold text-white"
+				style={{ background: AVATAR_GRADIENTS[(rank - 1) % AVATAR_GRADIENTS.length] }}
+			>
+				{s.name[0]?.toUpperCase()}
+			</div>
+			<span className="flex-1 text-[0.8125rem] font-medium text-[#efeff1] truncate min-w-0">{s.name}</span>
+			<span className="text-[0.8125rem] font-black text-[#23b464] shrink-0">
+				{s.score}
+				{scoreSuffix}
+			</span>
+		</li>
+	);
+
+	const nextScores = scores.slice(5, 10);
+
 	return (
-		<div className="px-3 py-3">
-			<div className="flex items-center justify-center gap-1.5 mb-2">
-				<span className="text-[1.0625rem]">🏆</span>
+		<div className="px-3 py-3 flex gap-3 items-stretch">
+			{/* Title */}
+			<div className="flex flex-col items-center justify-center text-center shrink-0 w-[22%]">
+				<span className="text-[1.5rem]">🏆</span>
 				<h2 className="text-[0.9375rem] font-black text-[#efeff1]">{t('Leaderboard')}</h2>
-				<span className="text-[0.75rem] text-[#adadb8] ml-1">
-					· {totalQuestions} {t('questions')}
+				<span className="text-[0.75rem] text-[#adadb8]">
+					{totalQuestions} {t('questions')}
 				</span>
 			</div>
 
-			{scores.length === 0 && (
-				<p className="text-[0.8125rem] text-[#adadb8] text-center py-3">{t('No answers yet')}</p>
+			<div className="w-px bg-white/[0.06] shrink-0" />
+
+			{scores.length === 0 ? (
+				<p className="flex-1 self-center text-[0.8125rem] text-[#adadb8] text-center py-3">
+					{t('No answers yet')}
+				</p>
+			) : (
+				<>
+					{/* Ranks 1–5 */}
+					<ol className="flex flex-col gap-1.5 flex-1 min-w-0">
+						{scores.slice(0, 5).map((s, i) => renderRow(s, i + 1))}
+					</ol>
+
+					<div className="w-px bg-white/[0.06] shrink-0" />
+
+					{/* Ranks 6–10 */}
+					<ol className="flex flex-col gap-1.5 flex-1 min-w-0">
+						{nextScores.map((s, i) => renderRow(s, i + 6))}
+					</ol>
+				</>
 			)}
-
-			<div className="flex gap-2">
-				{/* Top 3 */}
-				<ol className="flex flex-col gap-1.5 w-[48%] shrink-0">
-					{scores.slice(0, 3).map((s, i) => (
-						<li key={s.viewerId} className="flex items-center gap-1.5 min-w-0">
-							<span className="text-[0.9375rem] w-5 text-center shrink-0">{medals[i]}</span>
-							<div
-								className="w-4 h-4 rounded-full shrink-0 flex items-center justify-center text-[0.6875rem] font-bold text-white"
-								style={{ background: AVATAR_GRADIENTS[i % AVATAR_GRADIENTS.length] }}
-							>
-								{s.name[0]?.toUpperCase()}
-							</div>
-							<span className="flex-1 text-[0.8125rem] font-medium text-[#efeff1] truncate min-w-0">
-								{s.name}
-							</span>
-							<span className="text-[0.8125rem] font-black text-[#23b464] shrink-0">
-								{s.score}
-								{scoringType === 'correct_count' ? (
-									<span className="text-[0.6875rem] text-[#adadb8] font-medium">
-										/{totalQuestions}
-									</span>
-								) : (
-									<span className="text-[0.6875rem] text-[#adadb8] font-medium"> pts</span>
-								)}
-							</span>
-						</li>
-					))}
-				</ol>
-
-				<div className="w-px bg-white/[0.06] shrink-0" />
-
-				{/* Ranks 4–8 */}
-				<ol className="flex flex-col gap-1 flex-1 min-w-0">
-					{scores.slice(3, 8).map((s, i) => (
-						<li key={s.viewerId} className="flex items-center gap-1.5 min-w-0">
-							<span className="text-[0.75rem] font-black text-[#adadb8] w-4 text-center shrink-0">
-								{i + 4}
-							</span>
-							<div
-								className="w-3.5 h-3.5 rounded-full shrink-0 flex items-center justify-center text-[0.625rem] font-bold text-white"
-								style={{ background: AVATAR_GRADIENTS[(i + 3) % AVATAR_GRADIENTS.length] }}
-							>
-								{s.name[0]?.toUpperCase()}
-							</div>
-							<span className="flex-1 text-[0.75rem] font-medium text-[#adadb8] truncate min-w-0">
-								{s.name}
-							</span>
-							<span className="text-[0.75rem] font-bold text-[#23b464] shrink-0">
-								{s.score}
-								{scoringType === 'correct_count' ? (
-									<span className="text-[0.6875rem] text-[#adadb8] font-medium">
-										/{totalQuestions}
-									</span>
-								) : (
-									<span className="text-[0.6875rem] text-[#adadb8] font-medium"> pts</span>
-								)}
-							</span>
-						</li>
-					))}
-				</ol>
-			</div>
 		</div>
 	);
 }
