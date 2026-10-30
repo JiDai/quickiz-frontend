@@ -83,7 +83,17 @@ function ShimmerBar({ color }: { color?: string }) {
 	);
 }
 
-function QuizBadge({ viewerName, color }: { viewerName: string; color: string }) {
+function QuizBadge({
+	viewerName,
+	color,
+	onRequestIdShare,
+}: {
+	viewerName: string;
+	color: string;
+	// Set while the viewer still plays under a random pseudo
+	onRequestIdShare?: () => void;
+}) {
+	const { t } = useTranslation();
 	return (
 		<div className="flex items-center gap-1.5 px-3 pt-2.5 pb-0.5">
 			<span
@@ -104,6 +114,15 @@ function QuizBadge({ viewerName, color }: { viewerName: string; color: string })
 			<span className="ml-auto text-[0.75rem] text-[#adadb8] font-medium truncate max-w-[6.875rem]">
 				{viewerName}
 			</span>
+			{onRequestIdShare && (
+				<button
+					onClick={onRequestIdShare}
+					className="text-[0.6875rem] text-[#9146ff] font-semibold underline underline-offset-2 hover:opacity-80 shrink-0"
+					title={t('Share your Twitch identity to appear with your pseudo on the leaderboard.')}
+				>
+					{t('Use my Twitch name')}
+				</button>
+			)}
 		</div>
 	);
 }
@@ -697,6 +716,7 @@ const App = () => {
 		return generated;
 	});
 	const [isJoined, setIsJoined] = useState<boolean>(() => Twitch.ext.viewer.isLinked);
+	const [isLinked, setIsLinked] = useState<boolean>(() => Twitch.ext.viewer.isLinked);
 
 	useEffect(() => {
 		document.body.style.background = 'transparent';
@@ -706,22 +726,43 @@ const App = () => {
 		document.documentElement.style.fontSize = 'clamp(14px, 1.25vw, 30px)';
 	}, []);
 
+	// Last JWT held while playing under a random pseudo. Twitch issues a new
+	// opaque id on identity share: the backend needs this token to move the
+	// answers sent under the old id to the new one.
+	const previousTokenRef = useRef<string | null>(null);
+
+	// Twitch re-fires onAuthorized (new JWT, ut.authorized changes) when the viewer
+	// grants identity sharing — viewer.onChanged only covers subscription changes.
 	useEffect(() => {
-		const resolveViewerName = async () => {
-			if (Twitch.ext.viewer.isLinked && Twitch.ext.viewer.id) {
-				const user = await getUser(Twitch.ext.viewer.id);
+		if (!Twitch.ext.viewer.isLinked || !Twitch.ext.viewer.id) {
+			previousTokenRef.current = ut.authorized?.token ?? null;
+			return;
+		}
+		setIsJoined(true);
+		setIsLinked(true);
+		getUser(Twitch.ext.viewer.id)
+			.then((user) => {
 				setViewerName(user.display_name);
-				setIsJoined(true);
-			}
-		};
-		resolveViewerName();
-		Twitch.ext.viewer.onChanged(resolveViewerName);
-	}, []);
+				const previousToken = previousTokenRef.current;
+				if (previousToken) {
+					previousTokenRef.current = null;
+					return backend.post('/api/quiz/viewer-name', {
+						viewerName: user.display_name,
+						previousToken,
+					});
+				}
+			})
+			.catch((err) => console.error('[Quickiz] Failed to resolve viewer name:', err));
+	}, [ut.authorized]);
 
 	const handleJoin = () => {
 		Twitch.ext.actions.requestIdShare();
 		setIsJoined(true);
 	};
+
+	// Lets a viewer who declined at join time share their identity later on.
+	// The pseudo is swapped by the ut.authorized effect once Twitch confirms.
+	const requestIdShare = isLinked ? undefined : () => Twitch.ext.actions.requestIdShare();
 
 	const channelId = ut.authorized?.channelId;
 	const {
@@ -886,14 +927,14 @@ const App = () => {
 		if (joinedLate) {
 			return (
 				<OverlayCard>
-					<QuizBadge viewerName={viewerName} color="#adadb8" />
+					<QuizBadge viewerName={viewerName} color="#adadb8" onRequestIdShare={requestIdShare} />
 					<LateJoinView />
 				</OverlayCard>
 			);
 		}
 		return (
 			<OverlayCard>
-				<QuizBadge viewerName={viewerName} color={accentColor} />
+				<QuizBadge viewerName={viewerName} color={accentColor} onRequestIdShare={requestIdShare} />
 				<QuestionView
 					question={question}
 					duration={duration}
@@ -921,7 +962,7 @@ const App = () => {
 			// since the question is already over at this point).
 			return (
 				<OverlayCard>
-					<QuizBadge viewerName={viewerName} color="#adadb8" />
+					<QuizBadge viewerName={viewerName} color="#adadb8" onRequestIdShare={requestIdShare} />
 					<WaitingForNextView />
 				</OverlayCard>
 			);
@@ -938,7 +979,7 @@ const App = () => {
 						: 1;
 		return (
 			<OverlayCard shimmerColor={shimmerColor}>
-				<QuizBadge viewerName={viewerName} color={accentColor} />
+				<QuizBadge viewerName={viewerName} color={accentColor} onRequestIdShare={requestIdShare} />
 				<AnswerRevealView
 					question={question}
 					selectedAnswer={selectedAnswer}
@@ -961,7 +1002,7 @@ const App = () => {
 	if (!quizStarted) {
 		return (
 			<OverlayCard>
-				<QuizBadge viewerName={viewerName} color={accentColor} />
+				<QuizBadge viewerName={viewerName} color={accentColor} onRequestIdShare={requestIdShare} />
 				<WaitingScreen viewerName={viewerName} />
 			</OverlayCard>
 		);
