@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 
 import supabase from '../supabase';
 
-const REALTIME_IN_FILTER_MAX = 100;
+// viewer_answer is not published on Realtime (it holds viewer ids and names):
+// the counts are polled instead.
+const POLL_INTERVAL_MS = 2000;
 
 type Result = {
 	counts: Record<string, number>;
@@ -41,30 +43,10 @@ export function useAnswerCounts(questionIds: string[]): Result {
 
 		setCounts({});
 		fetchCounts(questionIds);
-
-		// Filtered server-side so only this quiz's answers reach the client.
-		// Realtime `in` filters accept at most 100 values: one listener per chunk.
-		const channel = supabase.channel(`answer-counts-${questionIds[0]}`);
-		for (let i = 0; i < questionIds.length; i += REALTIME_IN_FILTER_MAX) {
-			const chunk = questionIds.slice(i, i + REALTIME_IN_FILTER_MAX);
-			channel.on(
-				'postgres_changes',
-				{
-					event: 'INSERT',
-					schema: 'public',
-					table: 'viewer_answer',
-					filter: `question_id=in.(${chunk.join(',')})`,
-				},
-				(payload) => {
-					const qId = payload.new.question_id;
-					setCounts((prev) => ({ ...prev, [qId]: (prev[qId] ?? 0) + 1 }));
-				},
-			);
-		}
-		channel.subscribe();
+		const timer = setInterval(() => fetchCounts(questionIds), POLL_INTERVAL_MS);
 
 		return () => {
-			channel.unsubscribe();
+			clearInterval(timer);
 		};
 	}, [questionIdsKey]);
 

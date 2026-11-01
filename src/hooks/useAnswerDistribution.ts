@@ -15,7 +15,7 @@ export function useAnswerDistribution(questionId: string | undefined, nbAnswers:
 				Array.from({ length: nbAnswers }, async (_, answer) => {
 					const { count, error } = await supabase
 						.from('viewer_answer')
-						.select('*', { count: 'exact', head: true })
+						.select('question_id', { count: 'exact', head: true })
 						.eq('question_id', questionId)
 						.eq('answer', answer);
 					if (error) {
