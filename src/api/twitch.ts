@@ -1,4 +1,4 @@
-import axios, { AxiosRequestConfig } from 'axios';
+import axios from 'axios';
 
 const client = axios.create({
 	baseURL: 'https://api.twitch.tv/helix',
@@ -7,24 +7,6 @@ const client = axios.create({
 const setAuthorization = (helixToken: string, clientId: string) => {
 	client.defaults.headers.common['Authorization'] = `Extension ${helixToken}`;
 	client.defaults.headers.common['client-id'] = clientId;
-};
-
-interface UsersFollowsRequest {
-	toId: string;
-	fromId: string;
-	options?: AxiosRequestConfig;
-}
-
-const getUsersFollows = async (request: UsersFollowsRequest) => {
-	const { data } = await client.get('users/follows', {
-		...request.options,
-		params: {
-			to_id: request.toId,
-			from_id: request.fromId,
-		},
-	});
-
-	return data;
 };
 
 interface TwitchUser {
@@ -38,4 +20,4 @@ const getUser = async (id: string): Promise<TwitchUser> => {
 	return data.data[0];
 };
 
-export { setAuthorization, getUsersFollows, getUser };
+export { setAuthorization, getUser };
