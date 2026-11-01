@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/react';
 import { ReactNode, StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
 import { Provider } from 'react-supabase';
@@ -11,9 +12,11 @@ const render = (node: ReactNode) => {
 
 	return ReactDOM.createRoot(app).render(
 		<StrictMode>
-			<Provider value={supabase}>
-				<TwitchProvider>{node}</TwitchProvider>
-			</Provider>
+			<Sentry.ErrorBoundary>
+				<Provider value={supabase}>
+					<TwitchProvider>{node}</TwitchProvider>
+				</Provider>
+			</Sentry.ErrorBoundary>
 		</StrictMode>,
 	);
 };

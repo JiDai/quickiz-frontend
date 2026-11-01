@@ -1,3 +1,5 @@
+import '~/instrument';
+
 import { HashRouter, Route, Routes } from 'react-router';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
