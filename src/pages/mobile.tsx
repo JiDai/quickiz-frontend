@@ -1,36 +1,37 @@
 import '~/instrument';
 
-import { useTranslation } from 'react-i18next';
+import { useEffect } from 'react';
 
 import render from '~app/render';
 
 import '~/i18n/lang';
 import '~/styles/globals.css';
 
-const App = () => {
-	const { t } = useTranslation();
+import { ViewerApp } from './viewer/ViewerApp';
+import type { ViewerCardProps } from './viewer/ViewerApp';
+import { CARD_STYLE, ShimmerBar } from './viewer/components';
 
+// The mobile view is a panel under the video in the Twitch app: the card sits at
+// the top of the page and the page scrolls when it is taller than the panel.
+function MobileCard({ shimmerColor, children }: ViewerCardProps) {
 	return (
-		<div className="px-4 py-6 flex flex-col items-center gap-3.5 text-center">
-			<div
-				className="w-[52px] h-[52px] rounded-full flex items-center justify-center text-[24px]"
-				style={{
-					background: 'linear-gradient(135deg, rgba(145,70,255,0.3), rgba(0,210,255,0.15))',
-					border: '1px solid rgba(145,70,255,0.3)',
-				}}
-			>
-				📱
-			</div>
-			<div>
-				<p className="text-[15px] font-black text-foreground">
-					{t('Mobile version not available')}
-				</p>
-				<p className="text-[12px] text-muted-foreground mt-1.5 leading-relaxed">
-					{t('Quickiz cannot be played on mobile yet. Join the quiz from a computer.')}
-				</p>
+		<div className="min-h-full p-3">
+			<div className="w-full overflow-hidden" style={CARD_STYLE}>
+				<ShimmerBar color={shimmerColor} />
+				{children}
 			</div>
 		</div>
 	);
+}
+
+const App = () => {
+	useEffect(() => {
+		// Twitch app dark background, so the card looks the same as over the video
+		document.body.style.background = '#0e0e10';
+		document.documentElement.style.background = '#0e0e10';
+	}, []);
+
+	return <ViewerApp Card={MobileCard} layout="mobile" />;
 };
 
 render(<App />);
