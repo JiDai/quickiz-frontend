@@ -109,6 +109,7 @@
 	"questions": "questions",
 	"scoring.correct_count.description": "1 point per correct answer (default)",
 	"scoring.correct_count.label": "Number of correct answers",
+	"scoring.premium_hint": "Premium scoring modes are enabled on request, free of charge for now. To get them, write to f_quickiz@jidai.fr.",
 	"scoring.time_bonus.description": "More points for faster answers (up to 1000 pts per question)",
 	"scoring.time_bonus.label": "Time bonus",
 	"scoring.weighted.description": "Each question has its own point value",
