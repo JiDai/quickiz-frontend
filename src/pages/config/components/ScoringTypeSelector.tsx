@@ -4,7 +4,6 @@ import { LockIcon } from 'lucide-react';
 
 import { Label } from '~/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '~/components/ui/radio-group';
-import { useStreamer } from '~/hooks/useStreamer';
 import type { ScoringType } from '~/pages/config/schemas/quiz-schema';
 
 type Option = {
@@ -44,7 +43,6 @@ type Props = {
 
 export function ScoringTypeSelector({ value, onChange, isPremium, disabled }: Props) {
 	const { t } = useTranslation();
-	const streamer = useStreamer();
 
 	return (
 		<div>
@@ -75,7 +73,7 @@ export function ScoringTypeSelector({ value, onChange, isPremium, disabled }: Pr
 								<span className="flex items-center gap-1.5 font-medium">
 									{t(opt.labelKey)}
 									{locked && <LockIcon size={12} className="text-muted-foreground" />}
-									{opt.premium && !locked && !streamer.is_premium && (
+									{opt.premium && (
 										<span className="text-xs font-normal text-amber-600 border border-amber-400 rounded px-1">
 											Premium
 										</span>
@@ -89,6 +87,10 @@ export function ScoringTypeSelector({ value, onChange, isPremium, disabled }: Pr
 					);
 				})}
 			</RadioGroup>
+			{/* Premium is granted by hand for now (no payment in the extension) */}
+			{!isPremium && (
+				<p className="mt-2 text-xs text-muted-foreground">{t('scoring.premium_hint')}</p>
+			)}
 		</div>
 	);
 }

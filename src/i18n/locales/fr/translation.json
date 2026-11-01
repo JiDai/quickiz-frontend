@@ -109,6 +109,7 @@
 	"questions": "questions",
 	"scoring.correct_count.description": "1 point par bonne réponse (défaut)",
 	"scoring.correct_count.label": "Nombre de bonnes réponses",
+	"scoring.premium_hint": "Les modes de score Premium sont activés sur demande, gratuitement pour le moment. Pour en bénéficier, écrivez à f_quickiz@jidai.fr.",
 	"scoring.time_bonus.description": "Plus de points pour les réponses rapides (jusqu'à 1000 pts par question)",
 	"scoring.time_bonus.label": "Bonus de temps",
 	"scoring.weighted.description": "Chaque question a sa propre valeur en points",
