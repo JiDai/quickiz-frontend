@@ -1,3 +1,5 @@
+import '~/instrument';
+
 import { useTranslation } from 'react-i18next';
 
 import render from '~app/render';
