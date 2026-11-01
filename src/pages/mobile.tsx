@@ -29,6 +29,9 @@ const App = () => {
 		// Twitch app dark background, so the card looks the same as over the video
 		document.body.style.background = '#0e0e10';
 		document.documentElement.style.background = '#0e0e10';
+		// Card sizes are in rem: a smaller root keeps the 4 answers visible in the
+		// short panel under the video
+		document.documentElement.style.fontSize = '13px';
 	}, []);
 
 	return <ViewerApp Card={MobileCard} layout="mobile" />;
