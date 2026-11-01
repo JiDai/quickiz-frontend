@@ -1,4 +1,8 @@
 import * as Sentry from '@sentry/react';
+import { z } from 'zod';
+
+// Twitch's CSP forbids eval: skip zod's `new Function` probe, which otherwise logs a CSP violation
+z.config({ jitless: true });
 
 // Must be imported first in every page entry so errors during startup are captured
 if (import.meta.env.VITE_SENTRY_DSN) {
