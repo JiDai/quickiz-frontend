@@ -19,12 +19,14 @@ export default defineConfig(({ mode }) => {
 		env.TWITCH_MOCK === 'true'
 			? {
 					name: 'twitch-mock-dev',
+					// Dev server only: the mock is inlined so it never lands in the extension zip
+					apply: /** @type {'serve'} */ ('serve'),
 					transformIndexHtml: {
 						order: /** @type {'pre'} */ ('pre'),
 						handler(html) {
 							return html.replace(
 								'<script src="https://extension-files.twitch.tv/helper/v1/twitch-ext.min.js"></script>',
-								'<script src="/twitch-ext-mock.js"></script>',
+								`<script>${readFileSync(path.join(cwd, 'dev/twitch-ext-mock.js'), 'utf8')}</script>`,
 							);
 						},
 					},
@@ -34,8 +36,11 @@ export default defineConfig(({ mode }) => {
 	return {
 		// Twitch serves extension files from a sub-path, so assets must use relative URLs
 		base: './',
-		publicDir: path.join(cwd, 'public'),
+		// Twitch refuses unused files in the zip (guideline 2.8): nothing is copied as-is
+		publicDir: false,
 		build: {
+			// Twitch requires human-readable JavaScript (guideline 2.5)
+			minify: false,
 			// Maps are uploaded to Sentry, then deleted so they never ship in the extension zip
 			sourcemap: 'hidden',
 			rollupOptions: {
@@ -44,8 +49,6 @@ export default defineConfig(({ mode }) => {
 					'live-config': path.join(cwd, 'live-config.html'),
 					mobile: path.join(cwd, 'mobile.html'),
 					'video-overlay': path.join(cwd, 'video-overlay.html'),
-					privacy: path.join(cwd, 'privacy.html'),
-					terms: path.join(cwd, 'terms.html'),
 				},
 			},
 		},
