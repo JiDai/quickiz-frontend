@@ -6,8 +6,11 @@ import zipPack from 'vite-plugin-zip-pack';
 import tailwindcss from '@tailwindcss/vite';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 
 const cwd = process.cwd();
+// Read at config time so it reflects the bump done by scripts/build.js
+const { version } = JSON.parse(readFileSync(path.join(cwd, 'package.json'), 'utf8'));
 
 export default defineConfig(({ mode }) => {
 	const env = loadEnv(mode, cwd, '');
@@ -69,6 +72,7 @@ export default defineConfig(({ mode }) => {
 				project: 'quickiz-frontend',
 				url: 'https://de.sentry.io',
 				authToken: env.SENTRY_AUTH_TOKEN,
+				release: { name: `quickiz-frontend@${version}` },
 				sourcemaps: {
 					filesToDeleteAfterUpload: ['./dist/**/*.map'],
 				},
@@ -76,6 +80,7 @@ export default defineConfig(({ mode }) => {
 			zipPack({
 				inDir: path.join(cwd, 'dist'),
 				outDir: path.join(cwd, 'dist'),
+				outFileName: `quickiz-${version}.zip`,
 			}),
 		],
 	};

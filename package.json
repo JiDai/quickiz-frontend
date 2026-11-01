@@ -6,9 +6,12 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite",
-		"build": "vite build",
+		"build": "node scripts/build.js",
+		"build:dry-run": "node scripts/build.js --dry-run",
+		"build:no-bump": "vite build",
 		"lint": "oxlint --fix",
-		"format": "oxfmt --write"
+		"format": "oxfmt --write",
+		"prepare": "husky"
 	},
 	"dependencies": {
 		"@emotion/react": "11.13.0",
@@ -53,6 +56,8 @@
 		"zustand": "4.5.4"
 	},
 	"devDependencies": {
+		"@commitlint/cli": "21.2.4",
+		"@commitlint/config-conventional": "21.2.4",
 		"@sentry/vite-plugin": "11.10.0",
 		"@types/lodash": "4.17.20",
 		"@types/node": "22.3.0",
@@ -62,6 +67,7 @@
 		"eol": "0.10.0",
 		"eslint": "10.4.0",
 		"globals": "17.6.0",
+		"husky": "9.1.7",
 		"i18next-scanner": "4.6.0",
 		"oxfmt": "0.51.0",
 		"oxlint": "1.66.0",
