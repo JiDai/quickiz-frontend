@@ -9,6 +9,42 @@ import path from 'node:path';
 import { readFileSync } from 'node:fs';
 
 const cwd = process.cwd();
+const TWITCH_HELPER_URL = 'https://extension-files.twitch.tv/helper/v1/twitch-ext.min.js';
+
+// Twitch guideline 2.9: every HTML page of the zip must load the Extension Helper
+// from the Twitch CDN before any other script. Fails the build otherwise.
+const twitchHelperCheckPlugin = {
+	name: 'twitch-helper-check',
+	apply: /** @type {'build'} */ ('build'),
+	// Vite injects the app bundle in <head>: move it to the end of <body>, as in the
+	// Twitch boilerplate, so the helper is the only script of <head>. Module scripts are
+	// deferred anyway, so this does not change the execution order.
+	transformIndexHtml: {
+		order: /** @type {'post'} */ ('post'),
+		handler(html) {
+			const moduleScripts = html.match(/[ \t]*<script type="module"[^>]*><\/script>\n?/g) ?? [];
+			let result = html;
+			for (const tag of moduleScripts) {
+				result = result.replace(tag, '');
+			}
+			return result.replace('</body>', `${moduleScripts.map((tag) => `\t${tag.trim()}\n`).join('')}\t</body>`);
+		},
+	},
+	generateBundle(_options, bundle) {
+		for (const file of Object.values(bundle)) {
+			if (file.type !== 'asset' || !file.fileName.endsWith('.html')) {
+				continue;
+			}
+			const html = String(file.source);
+			const firstScript = /<script\b[^>]*>/i.exec(html)?.[0] ?? '';
+			if (!firstScript.includes(`src="${TWITCH_HELPER_URL}"`)) {
+				this.error(
+					`${file.fileName}: the Twitch Extension Helper must be the first <script> (guideline 2.9)`,
+				);
+			}
+		}
+	},
+};
 // Read at config time so it reflects the bump done by scripts/build.js
 const { version } = JSON.parse(readFileSync(path.join(cwd, 'package.json'), 'utf8'));
 
@@ -25,7 +61,7 @@ export default defineConfig(({ mode }) => {
 						order: /** @type {'pre'} */ ('pre'),
 						handler(html) {
 							return html.replace(
-								'<script src="https://extension-files.twitch.tv/helper/v1/twitch-ext.min.js"></script>',
+								`<script src="${TWITCH_HELPER_URL}"></script>`,
 								`<script>${readFileSync(path.join(cwd, 'dev/twitch-ext-mock.js'), 'utf8')}</script>`,
 							);
 						},
@@ -41,6 +77,8 @@ export default defineConfig(({ mode }) => {
 		build: {
 			// Twitch requires human-readable JavaScript (guideline 2.5)
 			minify: false,
+			// No <link rel="modulepreload"> in <head>: the helper stays the only JS loaded there (guideline 2.9)
+			modulePreload: false,
 			// Maps are uploaded to Sentry, then deleted so they never ship in the extension zip
 			sourcemap: 'hidden',
 			rollupOptions: {
@@ -65,6 +103,7 @@ export default defineConfig(({ mode }) => {
 		plugins: [
 			mkcert(),
 			twitchMockPlugin,
+			twitchHelperCheckPlugin,
 			tailwindcss(),
 			tsconfigPaths({
 				root: cwd,
