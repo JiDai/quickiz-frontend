@@ -1,6 +1,6 @@
 {
 	"name": "twitch-extensions-boilerplate",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"private": true,
 	"description": "A boilerplate for Twitch Extensions",
 	"type": "module",
