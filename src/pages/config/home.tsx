@@ -5,7 +5,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { PencilIcon, Plus, PlusIcon, TrashIcon } from 'lucide-react';
 import { toast } from 'sonner';
-import { useTwitch } from '~context/twitch';
 import { DeleteSchema } from '~pages/config/schemas/common-schema';
 
 import AppLayout from '~/components/AppLayout';
@@ -45,9 +44,6 @@ export const Home = () => {
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 
-	const ut = useTwitch();
-	console.log(`ut: `, ut);
-
 	const {
 		data: quizzes,
 		error,
@@ -65,7 +61,7 @@ export const Home = () => {
 			await queryClient.invalidateQueries({ queryKey: ['quiz'] });
 		},
 		onError: (error) => {
-			console.log(error);
+			console.error(error);
 		},
 	});
 

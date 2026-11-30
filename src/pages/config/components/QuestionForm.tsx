@@ -215,7 +215,6 @@ export default function QuestionForm({
 
 				<form.Subscribe
 					selector={(state) => {
-						console.log(`state: `, state);
 						return [state.canSubmit, state.isSubmitted, state.isSubmitting];
 					}}
 					children={([canSubmit, isSubmitted, isSubmitting]) => (

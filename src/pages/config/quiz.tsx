@@ -53,7 +53,7 @@ export function Quiz() {
 		},
 		onError: (error) => {
 			toast.error(t('Unable to update quiz !'));
-			console.log(error);
+			console.error(error);
 		},
 	});
 
@@ -66,7 +66,7 @@ export function Quiz() {
 		},
 		onError: (error) => {
 			toast.error(t('Unable to update quiz !'));
-			console.log(error);
+			console.error(error);
 		},
 	});
 

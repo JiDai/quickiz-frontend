@@ -45,7 +45,7 @@ export function NewQuizQuestion() {
 		},
 		onError: (error) => {
 			toast.error(t('Unable to create question, please try again later.'));
-			console.log(error);
+			console.error(error);
 		},
 	});
 

@@ -40,7 +40,7 @@ export function NewQuiz() {
 			navigate(`/quiz/${data.id}`);
 		},
 		onError: (error) => {
-			console.log(error);
+			console.error(error);
 			toast.error(t('Unable to create quiz.'));
 		},
 	});

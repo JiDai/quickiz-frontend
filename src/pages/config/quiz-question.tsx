@@ -58,16 +58,14 @@ export function QuizQuestion() {
 			toast.success(t('Question has been updated.'));
 		},
 		onError: (error) => {
-			console.log(error);
+			console.error(error);
 			toast.error(t('Unable to update question, please try again later.'));
 		},
 	});
 
 	const onSubmit = async ({ value }) => {
-		console.log(`value: `, value);
 		await updateQuestion(value);
 	};
-	console.log(`question.goodAnswer: `, question?.goodAnswer);
 
 	return (
 		<AppLayout
