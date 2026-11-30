@@ -1,7 +1,7 @@
 export default {
 	extends: ['@commitlint/config-conventional'],
 	rules: {
-		// "debug" is used for temporary diagnostics (logs, Sentry probes)
+		// "debug" is used for temporary diagnostics (logs, probes)
 		'type-enum': [
 			2,
 			'always',

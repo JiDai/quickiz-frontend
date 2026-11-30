@@ -4,7 +4,6 @@ import mkcert from 'vite-plugin-mkcert';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import zipPack from 'vite-plugin-zip-pack';
 import tailwindcss from '@tailwindcss/vite';
-import { sentryVitePlugin } from '@sentry/vite-plugin';
 import path from 'node:path';
 import { readFileSync } from 'node:fs';
 
@@ -79,8 +78,8 @@ export default defineConfig(({ mode }) => {
 			minify: false,
 			// No <link rel="modulepreload"> in <head>: the helper stays the only JS loaded there (guideline 2.9)
 			modulePreload: false,
-			// Maps are uploaded to Sentry, then deleted so they never ship in the extension zip
-			sourcemap: 'hidden',
+			// No source maps: they would ship as unused files in the extension zip (guideline 2.8)
+			sourcemap: false,
 			rollupOptions: {
 				input: {
 					config: path.join(cwd, 'config.html'),
@@ -107,17 +106,6 @@ export default defineConfig(({ mode }) => {
 			tailwindcss(),
 			tsconfigPaths({
 				root: cwd,
-			}),
-			// Upload is skipped when SENTRY_AUTH_TOKEN is unset (e.g. in dev)
-			sentryVitePlugin({
-				org: 'quickiz',
-				project: 'quickiz-frontend',
-				url: 'https://de.sentry.io',
-				authToken: env.SENTRY_AUTH_TOKEN,
-				release: { name: `quickiz-frontend@${version}` },
-				sourcemaps: {
-					filesToDeleteAfterUpload: ['./dist/**/*.map'],
-				},
 			}),
 			zipPack({
 				inDir: path.join(cwd, 'dist'),
